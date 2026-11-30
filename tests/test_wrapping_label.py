@@ -9,6 +9,11 @@ both sides, and at a wide window it left an empty strip on the right. These test
 check that a wrapping label follows its width at 100% and 200% display scaling,
 and that no description on any tab is cut off at the smallest window.
 
+The labels in Settings are PlainLabels, one native window each, where a CTkLabel
+is three. A few of the tests below also make sure no CTkLabel is left in the
+window, because every one that creeps back in is two more windows for Windows to
+repaint when the list scrolls.
+
 They run against a real Tk with one hidden root for the whole module, like
 test_transcript_input_bold_starts.py. A hidden window never gets a real size, so
 everything that measures is built in a mapped CTkToplevel.
@@ -24,6 +29,7 @@ window that hasn't really been laid out yet."""
 import customtkinter as ctk
 import pytest
 
+from gui.components.plain_label import PlainLabel
 from gui.components.wrapping_label import MIN_WRAP_LENGTH, RIGHT_MARGIN, START_WRAP_LENGTH, WrappingLabel
 
 from tk_helpers import all_widgets, settings_window, settle
@@ -59,10 +65,10 @@ def expected_wrap(label, margin=RIGHT_MARGIN) -> int:
 
 
 def text_fits(label) -> bool:
-    """Whether the text the label draws fits inside the label itself. The text
-    sits on an inner tkinter label, whose requested width is the width of its
-    longest wrapped line in real screen pixels."""
-    return label._label.winfo_reqwidth() <= label.winfo_width()
+    """Whether the text the label draws fits inside the label itself. The label
+    asks for the width of its longest wrapped line, in real screen pixels, and
+    is given its parent's width."""
+    return label.winfo_reqwidth() <= label.winfo_width()
 
 
 # ---- the label on its own ----
@@ -80,10 +86,10 @@ def test_a_long_text_really_wraps_onto_more_than_one_line(root):
     # Otherwise the test above could pass on a label that never wraps at all.
     top, label = shown_label(root, 400)
     try:
-        one_line = ctk.CTkLabel(top, text=LONG_TEXT, font=label.cget("font"))
+        one_line = PlainLabel(top, text=LONG_TEXT, font=label.cget("font"))
         one_line.pack()
         settle(top, 300)
-        assert label._label.winfo_reqheight() > one_line._label.winfo_reqheight()
+        assert label.winfo_reqheight() > one_line.winfo_reqheight()
     finally:
         top.destroy()
 
@@ -163,26 +169,24 @@ def test_the_text_is_left_aligned_unless_asked_otherwise(root):
     label = WrappingLabel(root, text=LONG_TEXT)
     other = WrappingLabel(root, text=LONG_TEXT, justify="center", anchor="center")
     try:
-        assert label._label.cget("justify") == "left"
+        assert label.cget("justify") == "left"
         assert label.cget("anchor") == "w"
-        assert other._label.cget("justify") == "center"
+        assert other.cget("justify") == "center"
         assert other.cget("anchor") == "center"
     finally:
         label.destroy()
         other.destroy()
 
 
-def test_customtkinters_own_resize_handling_still_runs(root):
-    """The label adds its handler next to CustomTkinter's, never in its place.
-    CustomTkinter's handler is what keeps the label's own size up to date, so it
-    is checked by resizing the window and reading that size back."""
+def test_the_label_is_one_native_window_with_its_own_resize_handler(root):
+    """Nothing is drawn inside it, which is the point of it: it is a single
+    window for Windows to paint. Its resize handler is bound on the label
+    itself, so a change in its width is what makes it wrap again."""
     top, label = shown_label(root, 600)
     try:
-        before = label._current_width
-        assert before > 0
-        resize(top, 350)
-        assert label._current_width < before
-        assert label._current_width == round(label._reverse_widget_scaling(label.winfo_width()))
+        assert label.winfo_children() == []
+        assert label.winfo_class() == "Label"
+        assert "_rewrap" in label.bind("<Configure>")
     finally:
         top.destroy()
 
@@ -236,10 +240,27 @@ def test_no_description_uses_a_fixed_wrap_any_more(settings):
     """Only the setting names beside the number boxes on Defaults keep a fixed
     wrap (they share their row with the box). Every other wrapped text in the
     window is a WrappingLabel."""
-    for widget in all_widgets(settings):
-        if isinstance(widget, ctk.CTkLabel) and not isinstance(widget, WrappingLabel):
-            wrap = widget.cget("wraplength")
-            assert wrap in (0, 300), f"{widget.cget('text')[:40]!r} wraps at a fixed {wrap}"
+    labels = [w for w in all_widgets(settings) if isinstance(w, PlainLabel) and not isinstance(w, WrappingLabel)]
+    assert labels, "no plain labels found, so nothing was checked"
+    for widget in labels:
+        wrap = widget.cget("wraplength")
+        assert wrap in (0, 300), f"{widget.cget('text')[:40]!r} wraps at a fixed {wrap}"
+
+
+def test_settings_has_no_three_window_labels_left(settings):
+    """A CTkLabel is three native windows and a PlainLabel is one. Every text
+    label in Settings, on every tab, is a PlainLabel, so the list has as few
+    windows to repaint as it can when it scrolls. A new label added with
+    CTkLabel would fail here."""
+    widgets = all_widgets(settings)
+    assert [w for w in widgets if isinstance(w, PlainLabel)], "no labels found"
+    # Every scrolling list carries a CTkLabel of its own for an optional title.
+    # Ours never have one, so it is made and never shown, and doesn't count.
+    own_titles = {w._label for w in widgets if isinstance(w, ctk.CTkScrollableFrame)}
+    assert own_titles, "no scrolling lists found"
+    left = [w.cget("text")[:40] for w in widgets if isinstance(w, ctk.CTkLabel) and w not in own_titles]
+    assert left == []
+    assert not any(label.winfo_ismapped() for label in own_titles), "a list is showing a title"
 
 
 @pytest.mark.parametrize("tab", TABS)

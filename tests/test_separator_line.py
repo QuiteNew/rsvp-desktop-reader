@@ -17,6 +17,7 @@ import customtkinter as ctk
 import pytest
 
 from core.colors import blend_colors
+from gui.components.plain_label import PlainLabel
 from gui.components.separator_line import (
     DARK_LINE_BLEND, GAP, LINE_COLOR, THICKNESS, WIDTH_FRACTION, SeparatorLine, line_color,
 )
@@ -33,7 +34,7 @@ def shown_line(root, width=400, **kwargs):
     top.geometry(f"{width}x300")
     holder = ctk.CTkFrame(top, fg_color="transparent")
     holder.pack(fill="x")
-    ctk.CTkLabel(holder, text="An explanation").pack(fill="x")
+    PlainLabel(holder, text="An explanation").pack(fill="x")
     line = SeparatorLine(holder, **kwargs)
     line.pack_line()
     settle(top, 300)
@@ -160,7 +161,7 @@ def test_a_line_can_be_hidden_and_shown_again_and_goes_back_to_the_bottom(root):
     top, holder, line = shown_line(root)
     try:
         line.pack_forget()
-        ctk.CTkLabel(holder, text="Added while the line was hidden").pack(fill="x")
+        PlainLabel(holder, text="Added while the line was hidden").pack(fill="x")
         line.pack_line()
         settle(top, 300)
         assert holder.pack_slaves()[-1] is line
@@ -233,7 +234,7 @@ def test_every_line_sits_right_under_an_explanation(settings):
     for line in _shown_lines(settings.tabview.tab("Defaults")):
         before = line.master.pack_slaves()
         above = before[before.index(line) - 1]
-        assert isinstance(above, ctk.CTkLabel), f"a line is under a {type(above).__name__}"
+        assert isinstance(above, PlainLabel), f"a line is under a {type(above).__name__}"
         assert above.cget("font") is settings.small_font, "a line is under a setting name"
 
 

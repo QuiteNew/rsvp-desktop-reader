@@ -740,11 +740,20 @@ def test_settings_search_descriptions_toggle_messages_and_reset_note(app):
 # It's also why these tests briefly flash real windows on screen while they run.
 
 
-def _labels_by_text(root):
-    """Every CTkLabel under root, keyed by its text."""
+def _text_labels(root):
+    """Every text label under root. The Settings window uses PlainLabels, one
+    native window each, and the dialogs and popups still use CTkLabels, so both
+    kinds count."""
     import customtkinter as ctk
 
-    return {w.cget("text"): w for w in all_widgets(root) if isinstance(w, ctk.CTkLabel)}
+    from gui.components.plain_label import PlainLabel
+
+    return [w for w in all_widgets(root) if isinstance(w, (ctk.CTkLabel, PlainLabel))]
+
+
+def _labels_by_text(root):
+    """Every text label under root, keyed by its text."""
+    return {w.cget("text"): w for w in _text_labels(root)}
 
 
 def _find_button(root, text):
@@ -2120,8 +2129,9 @@ def test_the_profiles_tab_fits_the_smallest_settings_window(app, settings, profi
         assert tabview_bottom <= settings.error_label.winfo_y()
         assert profile_tab.winfo_reqheight() <= settings.tabview.tab("Profiles").winfo_height()
 
-        import customtkinter as ctk
-        for label in (w for w in all_widgets(profile_tab) if isinstance(w, ctk.CTkLabel)):
+        labels = _text_labels(profile_tab)
+        assert labels, "no labels found, so nothing was checked"
+        for label in labels:
             assert label.winfo_reqwidth() <= profile_tab.winfo_width()
     finally:
         settings.geometry(original_geometry)
@@ -2539,7 +2549,9 @@ def test_the_appearance_tab_scrolls_and_fits_the_smallest_settings_window(app, s
         # The frame inside the scroll area grows to fit its widest label, so its
         # own width says nothing. What the person sees is the canvas.
         visible_width = canvas.winfo_width()
-        for label in (w for w in all_widgets(scroll) if isinstance(w, ctk.CTkLabel)):
+        labels = _text_labels(scroll)
+        assert labels, "no labels found, so nothing was checked"
+        for label in labels:
             assert label.winfo_reqwidth() <= visible_width, label.cget("text")
         assert settings.letter_spacing_selector.winfo_reqwidth() <= visible_width
     finally:

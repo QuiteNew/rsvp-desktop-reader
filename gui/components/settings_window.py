@@ -20,6 +20,7 @@ from core.timing import format_duration
 from core.wheel_scroll import NOTCH, wheel_units
 from gui.components.about_dialog import AboutDialog
 from gui.components.dialog_keys import bind_dialog_keys
+from gui.components.plain_label import PlainLabel
 from gui.components.profiles_tab import ProfilesTab
 from gui.components.search_box import SearchBox
 from gui.components.separator_line import SeparatorLine
@@ -206,7 +207,7 @@ class SettingsWindow(ctk.CTkToplevel):
         self._build_profiles_tab(profiles_tab)
         self._build_stats_tab(stats_tab, transcripts)
 
-        self.error_label = ctk.CTkLabel(self, text="", text_color="#E74C3C", font=self.small_font)
+        self.error_label = PlainLabel(self, text="", text_color="#E74C3C", font=self.small_font)
         self.error_label.pack(padx=15, pady=(0, 5), anchor="w")
 
         button_row = ctk.CTkFrame(self, fg_color="transparent")
@@ -566,11 +567,11 @@ class SettingsWindow(ctk.CTkToplevel):
         # Shown by _layout_defaults() in place of the list, never at the same
         # time as it: the no-match message when a search finds nothing, the
         # reset note in the hidden reset row's place while a search has matches.
-        self._defaults_no_match = ctk.CTkLabel(
+        self._defaults_no_match = PlainLabel(
             scroll, text="No settings match your search.",
             text_color=COCOA_INK, font=self.small_font,
         )
-        self._defaults_reset_note = ctk.CTkLabel(
+        self._defaults_reset_note = PlainLabel(
             scroll, text="Clear the search to show the reset button.",
             text_color=COCOA_INK, font=self.small_font,
         )
@@ -584,8 +585,8 @@ class SettingsWindow(ctk.CTkToplevel):
         holder = self._defaults_item(scroll, "Speed", "wpm words per minute rate pace tempo fast slow")
         wpm_row = ctk.CTkFrame(holder, fg_color="transparent")
         wpm_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(wpm_row, text="Speed", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.default_wpm_label = ctk.CTkLabel(wpm_row, text=f"{wpm} WPM", width=70, text_color=COCOA_INK, font=self.label_font)
+        PlainLabel(wpm_row, text="Speed", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        self.default_wpm_label = PlainLabel(wpm_row, text=f"{wpm} WPM", width=70, text_color=COCOA_INK, font=self.label_font)
         self.default_wpm_label.pack(side="right")
         self.default_wpm_slider = self._styled_slider(
             holder, WPM_RANGE[0], WPM_RANGE[1], 90,
@@ -610,8 +611,8 @@ class SettingsWindow(ctk.CTkToplevel):
         self.default_font_size = font_size
         size_row = ctk.CTkFrame(holder, fg_color="transparent")
         size_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(size_row, text="Word size", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.default_font_size_label = ctk.CTkLabel(size_row, text=f"{font_size} px", width=70, text_color=COCOA_INK, font=self.label_font)
+        PlainLabel(size_row, text="Word size", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        self.default_font_size_label = PlainLabel(size_row, text=f"{font_size} px", width=70, text_color=COCOA_INK, font=self.label_font)
         self.default_font_size_label.pack(side="right")
         self.default_font_size_slider = self._styled_slider(
             holder, FONT_SIZE_RANGE[0], FONT_SIZE_RANGE[1], FONT_SIZE_RANGE[1] - FONT_SIZE_RANGE[0],
@@ -621,7 +622,7 @@ class SettingsWindow(ctk.CTkToplevel):
         self.default_font_size_slider.pack(fill="x", pady=(0, 8))
 
         holder = self._defaults_item(scroll, searchable=False)
-        ctk.CTkLabel(
+        PlainLabel(
             holder, text="Changes for the WPM slider take effect after clicking Apply.",
             text_color=COCOA_INK, font=self.small_font,
         ).pack(anchor="w", pady=(0, 20))
@@ -661,7 +662,7 @@ class SettingsWindow(ctk.CTkToplevel):
         )
         step_row = ctk.CTkFrame(holder, fg_color="transparent")
         step_row.pack(fill="x", pady=(0, 20))
-        ctk.CTkLabel(
+        PlainLabel(
             step_row, text="Increase the word size by this many pixels each time +/- is clicked:",
             text_color=COCOA_INK, font=self.label_font, wraplength=300, justify="left", anchor="w",
         ).pack(side="left", fill="x", expand=True)
@@ -679,7 +680,7 @@ class SettingsWindow(ctk.CTkToplevel):
         )
         offset_row = ctk.CTkFrame(holder, fg_color="transparent")
         offset_row.pack(fill="x", pady=(0, 4))
-        ctk.CTkLabel(
+        PlainLabel(
             offset_row, text="Shift the highlighted letter vertically by this many pixels (positive = up, negative = down):",
             text_color=COCOA_INK, font=self.label_font, wraplength=300, justify="left", anchor="w",
         ).pack(side="left", fill="x", expand=True)
@@ -703,7 +704,7 @@ class SettingsWindow(ctk.CTkToplevel):
         )
         thickness_row = ctk.CTkFrame(holder, fg_color="transparent")
         thickness_row.pack(fill="x", pady=(0, 4))
-        ctk.CTkLabel(
+        PlainLabel(
             thickness_row, text="Thickness of the vertical guide marks, in pixels:",
             text_color=COCOA_INK, font=self.label_font, wraplength=300, justify="left", anchor="w",
         ).pack(side="left", fill="x", expand=True)
@@ -726,8 +727,8 @@ class SettingsWindow(ctk.CTkToplevel):
         )
         length_row = ctk.CTkFrame(holder, fg_color="transparent")
         length_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(length_row, text="Mark length", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.guide_mark_length_label = ctk.CTkLabel(length_row, text=f"{guide_mark_length_percent}%", width=70, text_color=COCOA_INK, font=self.label_font)
+        PlainLabel(length_row, text="Mark length", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        self.guide_mark_length_label = PlainLabel(length_row, text=f"{guide_mark_length_percent}%", width=70, text_color=COCOA_INK, font=self.label_font)
         self.guide_mark_length_label.pack(side="right")
         self.default_guide_mark_length_percent = guide_mark_length_percent
         self.guide_mark_length_slider = self._styled_slider(
@@ -841,7 +842,7 @@ class SettingsWindow(ctk.CTkToplevel):
 
         rewind_row = ctk.CTkFrame(holder, fg_color="transparent")
         rewind_row.pack(fill="x", pady=(0, 4))
-        ctk.CTkLabel(
+        PlainLabel(
             rewind_row, text="Words to rewind on resume:",
             text_color=COCOA_INK, font=self.label_font, wraplength=300, justify="left", anchor="w",
         ).pack(side="left", fill="x", expand=True)
@@ -914,8 +915,8 @@ class SettingsWindow(ctk.CTkToplevel):
         holder = self._defaults_item(scroll, "Skip amount", "skip jump forward backward words arrows buttons")
         skip_row = ctk.CTkFrame(holder, fg_color="transparent")
         skip_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(skip_row, text="Skip amount", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.skip_word_count_label = ctk.CTkLabel(skip_row, text=f"{skip_word_count} words", width=70, text_color=COCOA_INK, font=self.label_font)
+        PlainLabel(skip_row, text="Skip amount", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        self.skip_word_count_label = PlainLabel(skip_row, text=f"{skip_word_count} words", width=70, text_color=COCOA_INK, font=self.label_font)
         self.skip_word_count_label.pack(side="right")
         self.skip_word_count_slider = self._styled_slider(
             holder, SKIP_WORD_COUNT_RANGE[0], SKIP_WORD_COUNT_RANGE[1], SKIP_WORD_COUNT_RANGE[1] - SKIP_WORD_COUNT_RANGE[0],
@@ -965,7 +966,7 @@ class SettingsWindow(ctk.CTkToplevel):
     def _color_row(self, tab, label, color, command) -> ctk.CTkButton:
         row = ctk.CTkFrame(tab, fg_color="transparent")
         row.pack(fill="x", pady=6)
-        ctk.CTkLabel(row, text=label, width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        PlainLabel(row, text=label, width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
         swatch = ctk.CTkButton(
             row, text="", width=28, height=28, corner_radius=8,
             border_width=2, border_color=WARM_LINE, fg_color=color, command=command,
@@ -1093,7 +1094,7 @@ class SettingsWindow(ctk.CTkToplevel):
     def _number_row(self, tab, label, value) -> ctk.CTkEntry:
         row = ctk.CTkFrame(tab, fg_color="transparent")
         row.pack(fill="x", pady=4)
-        ctk.CTkLabel(row, text=label, width=140, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        PlainLabel(row, text=label, width=140, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
         entry = self._styled_entry(row)
         entry.insert(0, str(value))
         entry.pack(side="left", fill="x", expand=True)
@@ -1111,7 +1112,7 @@ class SettingsWindow(ctk.CTkToplevel):
     # ---- Storage tab ----
 
     def _build_storage_tab(self, tab, data_directory) -> None:
-        ctk.CTkLabel(
+        PlainLabel(
             tab, text="Transcripts are saved as a JSON file in this folder:",
             text_color=COCOA_INK, font=self.small_font,
         ).pack(anchor="w", pady=(5, 10))
@@ -1179,7 +1180,7 @@ class SettingsWindow(ctk.CTkToplevel):
         scroll.pack(fill="both", expand=True)
         self._appearance_scroll = scroll
 
-        ctk.CTkLabel(
+        PlainLabel(
             scroll, text="Colour theme", text_color=COCOA_INK, font=self.label_font,
         ).pack(anchor="w", pady=(10, 8))
 
@@ -1217,7 +1218,7 @@ class SettingsWindow(ctk.CTkToplevel):
 
         # The font. The notes under the switch come from core/font_choice.py,
         # so their wording is tested without a window.
-        ctk.CTkLabel(
+        PlainLabel(
             scroll, text="Font", text_color=COCOA_INK, font=self.label_font,
         ).pack(anchor="w", pady=(10, 8))
 
@@ -1232,7 +1233,7 @@ class SettingsWindow(ctk.CTkToplevel):
             self.dyslexia_font_notes.append(label)
 
         # The letter spacing. One button per level, named in core/letter_spacing.py.
-        ctk.CTkLabel(
+        PlainLabel(
             scroll, text="Letter spacing", text_color=COCOA_INK, font=self.label_font,
         ).pack(anchor="w", pady=(10, 8))
 
@@ -1337,7 +1338,7 @@ class SettingsWindow(ctk.CTkToplevel):
         ).pack(fill="x", pady=(5, 15))
 
         if not transcripts:
-            ctk.CTkLabel(
+            PlainLabel(
                 scroll, text="No transcripts yet.",
                 text_color=COCOA_INK, font=self.label_font,
             ).pack(anchor="w", pady=(10, 0))
