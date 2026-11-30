@@ -17,6 +17,7 @@ from core.settings_store import (
     RESUME_REWIND_WORDS_RANGE,
 )
 from core.timing import format_duration
+from core.wheel_scroll import NOTCH, wheel_units
 from gui.components.about_dialog import AboutDialog
 from gui.components.dialog_keys import bind_dialog_keys
 from gui.components.profiles_tab import ProfilesTab
@@ -386,37 +387,32 @@ class SettingsWindow(ctk.CTkToplevel):
         )
 
     def _redirect_scroll_to_defaults_frame(self, event) -> str:
-        """Prevents this slider from changing its own value when the
-        mouse wheel scrolls over it. CTkSlider is drawn on a Tkinter
-        Canvas internally, and Canvas widgets have a built-in default
-        where the wheel adjusts the canvas's own content, unrelated to
-        CustomTkinter. This stops that and manually forwards the same
-        scroll to the enclosing CTkScrollableFrame instead, so hovering a
-        slider scrolls the page, same as hovering anywhere else in this tab.
+        """Keeps the wheel from moving a slider's value, and scrolls the page
+        instead, so hovering a slider feels the same as hovering anywhere else
+        in this tab. CTkSlider changes its value on the wheel by itself, which
+        would nudge a setting by accident while someone is only scrolling past
+        it, and it also keeps the page from scrolling there.
 
-        Handles both of CustomTkinter's own two wheel-event conventions,
-        not just one: CTkSlider binds its own value-changing scroll
-        handler to <MouseWheel> on Windows/macOS, but to <Button-4> and
-        <Button-5> on Linux instead, since X11 reports the wheel as
-        button presses rather than a MouseWheel event at all. event.num
-        is used for the Linux buttons; event.delta (Windows/macOS) is
-        used otherwise, the same discrimination CustomTkinter's own
-        _mouse_scroll_event() uses internally, so this mirrors an
-        already-proven-safe pattern rather than inventing a new one.
+        The page moves by the same amount CustomTkinter's own scrolling does,
+        worked out in core/wheel_scroll.py. It used to be one pixel per notch on
+        Windows, and nothing at all on macOS. Windows and macOS send a
+        <MouseWheel> event with a delta. Linux sends button 4 or 5 and no delta,
+        so those are turned into one notch up or down first, which is how
+        CustomTkinter's slider tells the two apart as well.
 
-        Reaches into CTkScrollableFrame's `_parent_canvas`; there's no
-        public API for this in the installed CustomTkinter version.
-        Wrapped defensively: if that attribute name differs on your exact
-        version, scrolling over a slider will simply do nothing rather
-        than crash or keep changing the value."""
+        This reaches into CTkScrollableFrame's `_parent_canvas`, because there
+        is no public way to scroll it. If a newer CustomTkinter renames that,
+        scrolling over a slider does nothing, rather than crashing or moving the
+        slider."""
         try:
             canvas = self._defaults_scroll._parent_canvas
-            if event.num == 4:      # Linux scroll up
-                canvas.yview_scroll(-1, "units")
-            elif event.num == 5:    # Linux scroll down
-                canvas.yview_scroll(1, "units")
-            else:                    # Windows/macOS <MouseWheel>
-                canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+            if event.num == 4:      # Linux, wheel up
+                delta = NOTCH
+            elif event.num == 5:    # Linux, wheel down
+                delta = -NOTCH
+            else:                   # Windows and macOS
+                delta = event.delta
+            canvas.yview_scroll(wheel_units(delta, sys.platform), "units")
         except AttributeError:
             pass
         return "break"
