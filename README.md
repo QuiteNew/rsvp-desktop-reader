@@ -113,6 +113,10 @@ reading this way (including where it helps and where it does not), see [The scie
 - Keyboard friendly: Up and Down change the speed by 10 WPM, and Esc and Enter
   work in the popups and in Settings
 - The transcript you are reading is marked in the sidebar
+- A Settings window that scrolls smoothly: its labels and switches are one
+  native window each, so Windows has far less to repaint when you drag the
+  scrollbar, and the mouse wheel over a slider scrolls the page like it does
+  everywhere else
 - A save file that can't be read is copied aside before anything is saved over
   it, and the app tells you at launch
 - Fully offline and self-contained: no browser or internet needed, and the
@@ -428,7 +432,9 @@ project on GitHub, and a link to the privacy policy.
   - New screenshots at the Store's minimum size of 1366 x 768
   - ~~A larger app icon for the Store tile~~
   - The Store listing: the name, the age rating and the description
-- Smoother scrolling in the settings window
+- ~~Smoother scrolling in the settings window~~
+- Upgrading the test suite 3.0
+- Quality of Life Polish 3.0
 
 
 ## Privacy
