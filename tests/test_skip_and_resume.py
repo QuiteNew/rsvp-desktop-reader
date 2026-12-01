@@ -19,7 +19,7 @@ slow enough (60 words a minute) that nothing moves while they look.
 import pytest
 
 from core.settings_store import CHUNK_SIZE_RANGE, SettingsStore
-from tk_helpers import click_button, settle
+from tk_helpers import click_button, click_switch, settle
 
 WORD_LIST = [f"w{number}" for number in range(200)]
 WORDS = " ".join(WORD_LIST)
@@ -106,11 +106,6 @@ def _slide_skip_amount_to(window, count):
     settle(window, 60)
 
 
-def _click_switch(switch):
-    switch._canvas.event_generate("<Button-1>", x=5, y=5)
-    settle(switch, 60)
-
-
 def _button(window, text, tab=None):
     """The one button with this text, looking only in one tab when tab is given
     (every tab has its own "Reset to Original Defaults")."""
@@ -129,7 +124,7 @@ def _set_resume_rewind_in_settings(app, on, words):
     window = _open_settings(app)
     switch = window.resume_rewind_switch
     if bool(switch.get()) != on:
-        _click_switch(switch)
+        click_switch(switch)
     entry = window.resume_rewind_words_entry
     entry.delete(0, "end")
     entry.insert(0, str(words))
@@ -314,12 +309,12 @@ def test_the_pause_on_skip_switch_applies_and_is_saved_at_once(book):
     window = _open_settings(app)
     assert not window.pause_on_skip_switch.get()
 
-    _click_switch(window.pause_on_skip_switch)
+    click_switch(window.pause_on_skip_switch)
     assert app.settings_store.pause_on_skip is True
     assert SettingsStore().pause_on_skip is True, "on disk without waiting"
-    _click_switch(window.pause_on_skip_switch)
+    click_switch(window.pause_on_skip_switch)
     assert SettingsStore().pause_on_skip is False, "a quick second change is saved too"
-    _click_switch(window.pause_on_skip_switch)
+    click_switch(window.pause_on_skip_switch)
     assert SettingsStore().pause_on_skip is True
 
     window.focus_force()
@@ -335,7 +330,7 @@ def test_the_pause_on_skip_switch_applies_and_is_saved_at_once(book):
 
     window = _open_settings(app)
     assert window.pause_on_skip_switch.get(), "Settings shows it on next time"
-    _click_switch(window.pause_on_skip_switch)
+    click_switch(window.pause_on_skip_switch)
     assert SettingsStore().pause_on_skip is False
 
 
@@ -510,7 +505,7 @@ def test_the_chunk_size_buttons_change_the_size_while_chunking_is_off(tmp_path, 
         assert transcript.chunking_enabled is False, "the size is kept for later"
         assert _reader(app).session.chunking_enabled is False
 
-        _click_switch(app.footer.chunk_switch)
+        click_switch(app.footer.chunk_switch)
 
         assert (transcript.chunking_enabled, transcript.chunk_size) == (True, high - 1)
         assert _reader(app).session.chunk_size == high - 1, "turned on with the size chosen while it was off"
