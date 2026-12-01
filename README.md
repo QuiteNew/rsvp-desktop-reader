@@ -199,6 +199,7 @@ rsvp-desktop-reader/
 │   ├── window_placement.py  # Where the main window goes at launch: size, position, maximized
 │   ├── transcript_sort.py   # The sidebar's sort orders and the ids they are saved under
 │   ├── wpm_step.py          # The Up and Down keys' 10 WPM step
+│   ├── wheel_scroll.py      # How far one turn of the mouse wheel scrolls a list, on Windows, macOS and Linux
 │   ├── transcript_store.py  # In-memory store + persistence for transcripts/spaces
 │   ├── settings_store.py    # In-memory store + persistence for app settings
 │   ├── storage.py           # Low-level JSON read/write
@@ -258,6 +259,8 @@ rsvp-desktop-reader/
 │   ├── test_normalizer.py
 │   ├── test_orp.py
 │   ├── test_parser.py
+│   ├── test_plain_label.py
+│   ├── test_plain_switch.py
 │   ├── test_profile_apply.py
 │   ├── test_profiles.py
 │   ├── test_punctuation.py
@@ -313,6 +316,7 @@ rsvp-desktop-reader/
 │   ├── test_transcript_sort.py
 │   ├── test_transcript_speaker_list.py
 │   ├── test_transcript_store.py
+│   ├── test_wheel_scroll.py
 │   ├── test_whole_transcript_speakers.py
 │   ├── test_window_esc.py
 │   ├── test_window_placement.py

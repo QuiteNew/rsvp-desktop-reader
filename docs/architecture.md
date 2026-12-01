@@ -139,6 +139,13 @@ caller hands it a function that does.
 landing on the same values as the speed slider, within the range Settings
 allows.
 
+`wheel_scroll.py` says how far one turn of the mouse wheel scrolls a list. The
+amount depends on the system, because CustomTkinter's scrollable frame counts in
+different units on each: pixels on Windows (20 for a normal notch), 8 pixel units
+on macOS, and one unit per notch on Linux. Settings needs the same numbers for
+the wheel over a slider, which it has to scroll the list for itself. Keeping the
+rule here means it is checked without a display.
+
 The core also owns how a flash's text is assembled. `reader.py` exposes the
 split of each chunk into its before, focus, and after parts, in one place, so
 that drawing a flash and measuring how wide the widest one is both use the same
@@ -384,6 +391,28 @@ dialog, and the import dialogs) each live in their own component file under
 the cursor in a name box only once CustomTkinter has finished showing the
 window, since it hides and re-shows a new window on Windows and would otherwise
 take the cursor back.
+
+The Settings window is one long scrolling list, and that is where the toolkit's
+cost shows. On Windows every CustomTkinter widget is several native windows: a
+`CTkLabel` is three and a `CTkSwitch` is four. When the list moves, Windows
+repaints each of them on its own, so a hard scroll, most of all at 200% display
+scaling, can catch some at the new place and some at the old and leave holes for
+a moment. Tk itself keeps up with the scrolling. The cost is in the painting.
+The fewer native windows are on screen, the less there is to repaint, so the
+labels and switches in Settings are not CustomTkinter's.
+
+`plain_label.py` has `PlainLabel`, a text label that is one native window, and
+`wrapping_label.py` builds on it for the descriptions that wrap to the room they
+have. `plain_switch.py` has `PlainSwitch`, a switch drawn on a single canvas. Both
+follow CustomTkinter's display scaling and take the options Settings uses, and
+both are only ever packed. Each leaves out what nothing needed: a `PlainLabel`
+reads the colour theme once, since the theme is fixed at start-up, and a
+`PlainSwitch` has no disabled state and no variable. Tests check that no
+`CTkLabel` or `CTkSwitch` is left in Settings, so one added the old way is
+caught. The footer, the chunking window and the speaker cues window still use
+CustomTkinter's switch, because none of them sit in a scrolling list. The sliders
+and buttons in Settings are CustomTkinter's too, so a very fast drag can still
+tear a little.
 
 The fonts follow the same pattern as the theme. `theme.py` reads the font switch
 once, when it is first imported, and asks `font_choice.py` which set to use,
