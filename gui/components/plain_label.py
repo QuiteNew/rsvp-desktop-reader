@@ -15,7 +15,7 @@ def background_behind(master) -> str:
     if isinstance(master, (CTkBaseClass, ctk.CTk, ctk.CTkToplevel, ctk.CTkScrollableFrame)):
         fill = master.cget("fg_color")
         if fill is not None and fill != "transparent":
-            return _for_this_mode(fill)
+            return color_for_mode(fill)
         if isinstance(master, ctk.CTkScrollableFrame):
             # The frame is inside a canvas, inside a CTkFrame, inside the real parent.
             return background_behind(master.master.master.master)
@@ -23,7 +23,9 @@ def background_behind(master) -> str:
     return master.cget("bg")
 
 
-def _for_this_mode(color) -> str:
+def color_for_mode(color) -> str:
+    """A CustomTkinter colour can be a (light, dark) pair. This gives the one for
+    the mode the app started in, and a single colour as it is."""
     if isinstance(color, (tuple, list)):
         return color[0] if ctk.get_appearance_mode() == "Light" else color[1]
     return color
@@ -74,7 +76,7 @@ class PlainLabel(tkinter.Label, CTkScalingBaseClass):
         self._pack_kwargs = None
 
         self._set_font(CTkFont() if font is None else font)
-        tkinter.Label.configure(self, fg=_for_this_mode(self._text_color))
+        tkinter.Label.configure(self, fg=color_for_mode(self._text_color))
         self._apply_scale_to_content()
 
     # ---- the CTkLabel-style interface ----
@@ -93,7 +95,7 @@ class PlainLabel(tkinter.Label, CTkScalingBaseClass):
             refit = True
         if "text_color" in kwargs:
             self._text_color = kwargs.pop("text_color")
-            kwargs["fg"] = _for_this_mode(self._text_color)
+            kwargs["fg"] = color_for_mode(self._text_color)
         if "wraplength" in kwargs:
             self._wraplength = kwargs.pop("wraplength")
             kwargs["wraplength"] = self._apply_widget_scaling(self._wraplength)
