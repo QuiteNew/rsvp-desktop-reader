@@ -20,7 +20,7 @@ import pytest
 from core.settings_store import AppSettings, SettingsStore
 from core.transcript_store import TranscriptStore
 from gui.components import settings_window as settings_module
-from tk_helpers import all_widgets, click_button, settle
+from tk_helpers import all_widgets, click_button, click_switch, settle
 
 PICKED = "#123456"
 
@@ -235,7 +235,7 @@ def test_reset_on_the_layout_tab_puts_the_sizes_and_free_resizing_back(app):
     original = AppSettings()
     window = _open_settings(app, "Layout")
     if not window.freeform_switch.get():
-        window.freeform_switch._canvas.event_generate("<Button-1>", x=5, y=5)
+        click_switch(window.freeform_switch)
     entries = {
         "window_width": window.window_width_entry,
         "window_height": window.window_height_entry,

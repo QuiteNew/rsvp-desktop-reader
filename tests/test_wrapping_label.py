@@ -11,8 +11,9 @@ and that no description on any tab is cut off at the smallest window.
 
 The labels in Settings are PlainLabels, one native window each, where a CTkLabel
 is three. A few of the tests below also make sure no CTkLabel is left in the
-window, because every one that creeps back in is two more windows for Windows to
-repaint when the list scrolls.
+window, and none of CTkSwitch's four-window switches either, because every one
+that creeps back in is two or three more windows for Windows to repaint when the
+list scrolls.
 
 They run against a real Tk with one hidden root for the whole module, like
 test_transcript_input_bold_starts.py. A hidden window never gets a real size, so
@@ -30,6 +31,7 @@ import customtkinter as ctk
 import pytest
 
 from gui.components.plain_label import PlainLabel
+from gui.components.plain_switch import PlainSwitch
 from gui.components.wrapping_label import MIN_WRAP_LENGTH, RIGHT_MARGIN, START_WRAP_LENGTH, WrappingLabel
 
 from tk_helpers import all_widgets, settings_window, settle
@@ -261,6 +263,16 @@ def test_settings_has_no_three_window_labels_left(settings):
     left = [w.cget("text")[:40] for w in widgets if isinstance(w, ctk.CTkLabel) and w not in own_titles]
     assert left == []
     assert not any(label.winfo_ismapped() for label in own_titles), "a list is showing a title"
+
+
+def test_settings_has_no_four_window_switches_left(settings):
+    """A CTkSwitch is four native windows and a PlainSwitch is one. Every switch
+    in Settings, on every tab, is a PlainSwitch. A new one added with CTkSwitch
+    would fail here."""
+    widgets = all_widgets(settings)
+    switches = [w for w in widgets if isinstance(w, PlainSwitch)]
+    assert len(switches) == 11, "a switch in Settings was added or taken away"
+    assert [w.cget("text") for w in widgets if isinstance(w, ctk.CTkSwitch)] == []
 
 
 @pytest.mark.parametrize("tab", TABS)

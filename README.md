@@ -113,6 +113,10 @@ reading this way (including where it helps and where it does not), see [The scie
 - Keyboard friendly: Up and Down change the speed by 10 WPM, and Esc and Enter
   work in the popups and in Settings
 - The transcript you are reading is marked in the sidebar
+- A Settings window that scrolls smoothly: its labels and switches are one
+  native window each, so Windows has far less to repaint when you drag the
+  scrollbar, and the mouse wheel over a slider scrolls the page like it does
+  everywhere else
 - A save file that can't be read is copied aside before anything is saved over
   it, and the app tells you at launch
 - Fully offline and self-contained: no browser or internet needed, and the
@@ -199,6 +203,7 @@ rsvp-desktop-reader/
 │   ├── window_placement.py  # Where the main window goes at launch: size, position, maximized
 │   ├── transcript_sort.py   # The sidebar's sort orders and the ids they are saved under
 │   ├── wpm_step.py          # The Up and Down keys' 10 WPM step
+│   ├── wheel_scroll.py      # How far one turn of the mouse wheel scrolls a list, on Windows, macOS and Linux
 │   ├── transcript_store.py  # In-memory store + persistence for transcripts/spaces
 │   ├── settings_store.py    # In-memory store + persistence for app settings
 │   ├── storage.py           # Low-level JSON read/write
@@ -258,6 +263,8 @@ rsvp-desktop-reader/
 │   ├── test_normalizer.py
 │   ├── test_orp.py
 │   ├── test_parser.py
+│   ├── test_plain_label.py
+│   ├── test_plain_switch.py
 │   ├── test_profile_apply.py
 │   ├── test_profiles.py
 │   ├── test_punctuation.py
@@ -313,6 +320,7 @@ rsvp-desktop-reader/
 │   ├── test_transcript_sort.py
 │   ├── test_transcript_speaker_list.py
 │   ├── test_transcript_store.py
+│   ├── test_wheel_scroll.py
 │   ├── test_whole_transcript_speakers.py
 │   ├── test_window_esc.py
 │   ├── test_window_placement.py
@@ -424,7 +432,9 @@ project on GitHub, and a link to the privacy policy.
   - New screenshots at the Store's minimum size of 1366 x 768
   - ~~A larger app icon for the Store tile~~
   - The Store listing: the name, the age rating and the description
-- Smoother scrolling in the settings window
+- ~~Smoother scrolling in the settings window~~
+- Upgrading the test suite 3.0
+- Quality of Life Polish 3.0
 
 
 ## Privacy

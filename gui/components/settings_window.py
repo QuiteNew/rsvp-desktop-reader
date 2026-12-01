@@ -21,6 +21,7 @@ from core.wheel_scroll import NOTCH, wheel_units
 from gui.components.about_dialog import AboutDialog
 from gui.components.dialog_keys import bind_dialog_keys
 from gui.components.plain_label import PlainLabel
+from gui.components.plain_switch import PlainSwitch
 from gui.components.profiles_tab import ProfilesTab
 from gui.components.search_box import SearchBox
 from gui.components.separator_line import SeparatorLine
@@ -437,8 +438,8 @@ class SettingsWindow(ctk.CTkToplevel):
             slider._canvas.bind("<MouseWheel>", self._redirect_scroll_to_defaults_frame)
         return slider
 
-    def _styled_switch(self, master, text, command=None) -> ctk.CTkSwitch:
-        return ctk.CTkSwitch(
+    def _styled_switch(self, master, text, command=None) -> PlainSwitch:
+        return PlainSwitch(
             master, text=text, font=self.label_font, text_color=COCOA_INK,
             progress_color=EMBER_GLOW, fg_color=WARM_LINE,
             button_color=COCOA_INK, button_hover_color=COCOA_INK,

@@ -13,7 +13,7 @@ in its default import mode (see pyproject.toml), so this module is found by its
 plain name. Its name doesn't start with test_, so pytest never collects it as a
 test file.
 
-click and click_button send a real mouse click to a widget.
+click, click_button and click_switch send a real mouse click to a widget.
 
 settings_window, at the end, builds the Settings window the way most of the
 Settings tests need it, so they don't each keep their own list of its settings.
@@ -118,6 +118,16 @@ def click_button(button):
     sent as events."""
     button._on_enter()
     click(button._canvas)
+
+
+def click_switch(switch, wait=60):
+    """Click a switch, either kind. A CTkSwitch (the footer's, the chunking
+    window's) is drawn on a canvas inside it and takes the click there. A
+    PlainSwitch (every one in Settings) is that canvas itself. Then give Tk a
+    moment, like a person's next click would, so the command it calls has run."""
+    click_target = getattr(switch, "_canvas", switch)
+    click_target.event_generate("<Button-1>", x=5, y=5)
+    settle(switch, wait)
 
 
 def settings_window(owner, **given):
