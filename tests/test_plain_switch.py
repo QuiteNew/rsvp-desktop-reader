@@ -4,9 +4,9 @@ It takes the place of CTkSwitch in Settings, which is four native windows each.
 These tests check that it is one, that it answers select(), deselect(), toggle()
 and get() the way the Settings code expects, that a click anywhere on it toggles
 it and calls the command, that it is drawn the way a CTkSwitch is (the round knob
-at the left when off and the right when on, in the colours it was given), and
-that it follows CustomTkinter's display scaling the way CustomTkinter's own
-widgets do.
+at the left when off and the right when on, in the colours it was given, by
+CustomTkinter's own drawing code and on the same row), and that it follows
+CustomTkinter's display scaling the way CustomTkinter's own widgets do.
 
 They run against a real Tk with one hidden root for the whole module. Nothing
 here measures a window on screen, only what the switch asks for and what it has
@@ -43,16 +43,50 @@ def scaled(switch, value) -> int:
     return round(value * switch._get_widget_scaling())
 
 
-def knob_left(switch) -> float:
-    return switch.coords(switch.find_withtag("knob")[0])[0]
+def knob_centre(switch) -> tuple:
+    """Where the middle of the knob is, from the top left of the switch's canvas."""
+    x, y = switch.coords(switch.find_withtag("slider_parts")[0])[:2]
+    return x, y
 
 
-def track_colours(switch) -> set:
-    return {switch.itemcget(item, "fill") for item in switch.find_withtag("track")}
+def knob_rest(switch, on) -> float:
+    """Where the middle of the knob should be: half its width in from the left
+    end when off, and from the right end when on. A scaled size can come out a
+    pixel off when the scale does not divide the size evenly, so tests compare
+    this to within a pixel."""
+    half = scaled(switch, SWITCH_HEIGHT) / 2
+    return scaled(switch, SWITCH_WIDTH) - half if on else half
+
+
+def real_knob_centre_y(root) -> float:
+    """Where a real CTkSwitch of the same size puts the middle of its knob, from
+    the top of the widget: its canvas's place in the widget plus the knob's place
+    in the canvas."""
+    top = ctk.CTkToplevel(root)
+    top.geometry("400x200")
+    real = ctk.CTkSwitch(top, text="x")
+    real.pack()
+    try:
+        settle(top, 200)  # only a window on screen has its widgets placed
+        (slider, *_) = real._canvas.find_withtag("slider_parts")
+        return real._canvas.winfo_y() + real._canvas.coords(slider)[1]
+    finally:
+        top.destroy()
+
+
+def colours(switch, tag) -> set:
+    return {switch.itemcget(item, "fill") for item in switch.find_withtag(tag)}
 
 
 def knob_colour(switch) -> str:
-    return switch.itemcget(switch.find_withtag("knob")[0], "fill")
+    (colour,) = colours(switch, "slider_parts")
+    return colour
+
+
+def progress_reaches_the_end(switch) -> bool:
+    """Whether the on colour runs the whole length of the track, as it does when
+    the switch is on, and not just up to the knob at the left, as when off."""
+    return switch.bbox("progress_parts")[2] >= switch.bbox("inner_parts")[2]
 
 
 def shown(root, **kwargs):
@@ -85,8 +119,9 @@ def test_it_starts_off_with_the_knob_at_the_left(root):
     switch = make(root)
     try:
         assert switch.get() == 0
-        assert knob_left(switch) == 0
-        assert track_colours(switch) == {OFF}
+        assert knob_centre(switch)[0] == pytest.approx(knob_rest(switch, False), abs=1)
+        assert colours(switch, "inner_parts") == {OFF}
+        assert not progress_reaches_the_end(switch)
         assert knob_colour(switch) == KNOB
     finally:
         switch.destroy()
@@ -97,8 +132,9 @@ def test_select_turns_it_on_with_the_knob_at_the_right(root):
     try:
         switch.select()
         assert switch.get() == 1
-        assert knob_left(switch) == scaled(switch, SWITCH_WIDTH) - scaled(switch, SWITCH_HEIGHT)
-        assert track_colours(switch) == {ON}
+        assert knob_centre(switch)[0] == pytest.approx(knob_rest(switch, True), abs=1)
+        assert colours(switch, "progress_parts") == {ON}
+        assert progress_reaches_the_end(switch)
     finally:
         switch.destroy()
 
@@ -109,8 +145,9 @@ def test_deselect_turns_it_off_again(root):
         switch.select()
         switch.deselect()
         assert switch.get() == 0
-        assert knob_left(switch) == 0
-        assert track_colours(switch) == {OFF}
+        assert knob_centre(switch)[0] == pytest.approx(knob_rest(switch, False), abs=1)
+        assert colours(switch, "inner_parts") == {OFF}
+        assert not progress_reaches_the_end(switch)
     finally:
         switch.destroy()
 
@@ -123,6 +160,55 @@ def test_it_draws_its_text_to_the_right_of_the_switch(root):
         assert switch.coords(item)[0] == scaled(switch, SWITCH_WIDTH) + scaled(switch, GAP)
     finally:
         switch.destroy()
+
+
+# ---- how it is drawn ----
+
+def test_the_switch_is_not_built_from_ovals(root):
+    """Windows fills an oval one pixel bigger at the right and bottom than a
+    rectangle with the same corners, so a track made of two ovals and a rectangle
+    showed a step along its bottom edge there. CustomTkinter's drawing code gets
+    round ends right on every system, so nothing here may be an oval or an arc."""
+    switch = make(root)
+    try:
+        switch.select()
+        kinds = {switch.type(item) for item in switch.find_all()}
+        assert not kinds & {"oval", "arc"}, kinds
+    finally:
+        switch.destroy()
+
+
+@pytest.mark.parametrize("factor", [1.0, 1.25, 1.5, 1.75, 2.0, 2.5])
+def test_the_knob_is_on_the_same_row_as_a_ctkswitchs(root, scaling, factor):
+    """It used to sit a pixel higher than a CTkSwitch's, which showed next to the
+    footer's real switch. A CTkSwitch puts it in the middle of its height."""
+    scaling(factor)
+    switch = make(root, text="x")
+    try:
+        assert knob_centre(switch)[1] == real_knob_centre_y(root)
+    finally:
+        switch.destroy()
+
+
+def test_the_strips_that_cut_off_the_spill_stay_outside_the_switch(root):
+    """CustomTkinter draws its round parts a little past the switch's box. The
+    strips of the colour behind it hide that, so they must lie above, below or to
+    the right of the box and never over the switch itself."""
+    behind = "#102030"
+    frame = ctk.CTkFrame(root, fg_color=behind)
+    switch = PlainSwitch(frame, text="x")
+    switch.pack()
+    try:
+        height = scaled(switch, HEIGHT)
+        top = (height - scaled(switch, SWITCH_HEIGHT)) // 2
+        strips = switch.find_withtag("edge")
+        assert len(strips) == 3
+        for strip in strips:
+            left, above, right, below = switch.coords(strip)
+            assert switch.itemcget(strip, "fill") == behind
+            assert below <= top or above >= top + scaled(switch, SWITCH_HEIGHT) or left >= scaled(switch, SWITCH_WIDTH)
+    finally:
+        frame.destroy()
 
 
 # ---- clicking and the command ----
@@ -239,7 +325,7 @@ def test_a_colour_can_be_a_light_and_dark_pair(root):
     expected = pair[0] if ctk.get_appearance_mode() == "Light" else pair[1]
     switch = make(root, fg_color=pair, button_color=pair)
     try:
-        assert track_colours(switch) == {expected}
+        assert colours(switch, "inner_parts") == {expected}
         assert knob_colour(switch) == expected
         assert switch.cget("fg_color") == pair, "reported as given"
     finally:
@@ -255,7 +341,7 @@ def test_configure_changes_the_text_and_the_colours(root):
         assert switch.cget("text") == "New"
         assert switch.itemcget(label, "text") == "New"
         assert switch.itemcget(label, "fill") == "#0000ff"
-        assert track_colours(switch) == {"#00ff00"}
+        assert colours(switch, "progress_parts") == {"#00ff00"}
     finally:
         switch.destroy()
 
@@ -417,9 +503,8 @@ def test_it_is_scaled_for_a_scaled_display(root, scaling, factor):
         assert switch._get_widget_scaling() >= factor
         assert switch.winfo_reqheight() == scaled(switch, HEIGHT)
         assert switch.winfo_reqwidth() == scaled(switch, MIN_WIDTH)
-        assert knob_left(switch) == scaled(switch, SWITCH_WIDTH) - scaled(switch, SWITCH_HEIGHT)
-        knob = switch.coords(switch.find_withtag("knob")[0])
-        assert knob[2] - knob[0] == scaled(switch, SWITCH_HEIGHT)
+        assert knob_centre(switch)[0] == pytest.approx(knob_rest(switch, True), abs=1)
+        assert knob_centre(switch)[1] == real_knob_centre_y(root)
     finally:
         switch.destroy()
 
@@ -437,7 +522,7 @@ def test_it_catches_up_when_the_scaling_changes(root, scaling):
         assert switch._get_widget_scaling() == before * 2.0
         assert switch.winfo_reqheight() == scaled(switch, HEIGHT) != height
         assert switch.get() == 1, "still on"
-        assert knob_left(switch) == scaled(switch, SWITCH_WIDTH) - scaled(switch, SWITCH_HEIGHT)
+        assert knob_centre(switch)[0] == pytest.approx(knob_rest(switch, True), abs=1)
         (label,) = switch.find_withtag("label")
         assert switch.itemcget(label, "font") != font_before, "the font was scaled too"
     finally:
