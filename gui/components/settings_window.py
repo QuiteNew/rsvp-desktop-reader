@@ -34,6 +34,12 @@ from gui.theme import HEARTH_PAPER, COCOA_INK, WARM_TAUPE, WARM_LINE, EMBER_GLOW
 # the way (see _update_apply_button()).
 PROFILES_TAB_NAME = "Profiles"
 
+# The smallest the Settings window can be made. The width is what the tab bar
+# needs with the OpenDyslexic font on, whose letters are wider, now that the bar
+# has rounded ends (see _round_the_tab_bar()), plus the margin around it.
+MIN_WIDTH = 450
+MIN_HEIGHT = 420
+
 # The note at the top of the Defaults tab. Only the first five settings there
 # are what new transcripts start with; everything else applies straight away.
 DEFAULTS_NOTE = (
@@ -142,7 +148,7 @@ class SettingsWindow(ctk.CTkToplevel):
         self.title("Settings")
         apply_app_icon(self)
         center_over_parent(self, 500, 650)
-        self.minsize(420, 420)
+        self.minsize(MIN_WIDTH, MIN_HEIGHT)
         self.resizable(True, True)
         self.configure(fg_color=HEARTH_PAPER)
         self.on_apply = on_apply
@@ -183,6 +189,7 @@ class SettingsWindow(ctk.CTkToplevel):
             text_color=COCOA_INK,
             command=self._handle_tab_changed,
         )
+        self._round_the_tab_bar()
 
         self.tabview.pack(fill="both", expand=True, padx=(15, 0), pady=(4, 5))
 
@@ -285,6 +292,23 @@ class SettingsWindow(ctk.CTkToplevel):
             last_bbox = current_bbox
         self.attributes("-alpha", 1)
 
+    def _round_the_tab_bar(self) -> None:
+        """Gives the tab bar the same rounded corners as the Light / Dark / System
+        buttons in the Appearance tab.
+
+        CTkTabview uses a single corner radius for its frame, for the padding
+        around each tab's contents and for the tab bar. The radius here is 1 on
+        purpose, so the scroll bar sits against the right edge of the window, and
+        that left the corners of the bar square. This sets the bar's radius on its
+        own and leaves the rest alone.
+
+        It reaches into the tab view's `_segmented_button`, which is private. If
+        a newer CustomTkinter renames it, the bar just stays square."""
+        try:
+            radius = ctk.ThemeManager.theme["CTkSegmentedButton"]["corner_radius"]
+            self.tabview._segmented_button.configure(corner_radius=radius)
+        except AttributeError:
+            pass
 
     def _handle_tab_changed(self) -> None:
         """Runs when someone clicks a tab. CustomTkinter only calls this for a

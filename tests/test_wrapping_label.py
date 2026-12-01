@@ -32,6 +32,7 @@ import pytest
 
 from gui.components.plain_label import PlainLabel
 from gui.components.plain_switch import PlainSwitch
+from gui.components.settings_window import MIN_WIDTH
 from gui.components.wrapping_label import MIN_WRAP_LENGTH, RIGHT_MARGIN, START_WRAP_LENGTH, WrappingLabel
 
 from tk_helpers import all_widgets, settings_window, settle
@@ -219,7 +220,7 @@ def settings(root, wait_until_shown):
     owner.geometry("600x700+0+0")
     wait_until_shown(owner)
     window = settings_window(owner, transcripts=[transcript])
-    window.geometry("420x650+10+10")
+    window.geometry(f"{MIN_WIDTH}x650+10+10")
     wait_until_shown(window)
     yield window
     # The window's own timers (the input grab, the reveal) are cancelled through

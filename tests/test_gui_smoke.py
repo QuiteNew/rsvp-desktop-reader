@@ -1054,6 +1054,12 @@ def test_info_button_colours_follow_the_palette(app, settings, monkeypatch):
                 app._settings_window = settings
 
 
+def _smallest_settings_geometry() -> str:
+    """The smallest size Settings can be made, as a geometry string."""
+    from gui.components.settings_window import MIN_HEIGHT, MIN_WIDTH
+    return f"{MIN_WIDTH}x{MIN_HEIGHT}"
+
+
 def test_info_button_sits_above_the_tabs_at_the_right_edge(app, settings):
     """Top right, in a strip of its own, so it can never cover a tab: its
     bottom edge stays above the tab view's top edge, and it stays near the
@@ -1070,10 +1076,43 @@ def test_info_button_sits_above_the_tabs_at_the_right_edge(app, settings):
 
     try:
         check_position()
-        settings.geometry("420x420")
+        settings.geometry(_smallest_settings_geometry())
         settle(settings, 150)
         check_position()
     finally:
+        settings.geometry(original_geometry)
+        settle(settings, 150)
+
+
+def test_the_tab_bar_is_rounded_like_the_other_selectors(settings):
+    """The tab bar had square corners, because CTkTabview gives it the same
+    corner radius as its frame, which is 1 so the scroll bar can sit at the
+    window's edge. The bar now has the radius of the Light / Dark / System
+    buttons, and the frame still has its 1."""
+    bar = settings.tabview._segmented_button
+    assert bar.cget("corner_radius") == settings.appearance_mode_selector.cget("corner_radius")
+    assert bar.cget("corner_radius") > 1
+    assert settings.tabview.cget("corner_radius") == 1
+
+
+def test_the_tab_bar_fits_the_smallest_settings_window(settings):
+    """The rounded ends make the bar wider, and the OpenDyslexic font's wider
+    letters more so, so the smallest window has to leave it room: a tab cut off
+    at the right is one that can't be clicked. Both fonts are tried. Where the
+    OpenDyslexic font isn't installed Tk falls back to another one, which is
+    narrower, so the second pass then proves less but never fails for it."""
+    import customtkinter as ctk
+
+    bar = settings.tabview._segmented_button
+    original_geometry, original_font = settings.geometry(), bar.cget("font")
+    try:
+        settings.geometry(_smallest_settings_geometry())
+        for font in (original_font, ctk.CTkFont(family="OpenDyslexic 3")):
+            bar.configure(font=font)
+            settle(settings, 250)
+            assert bar.winfo_reqwidth() <= settings.tabview.winfo_width(), font.cget("family")
+    finally:
+        bar.configure(font=original_font)
         settings.geometry(original_geometry)
         settle(settings, 150)
 
@@ -2120,7 +2159,7 @@ def test_the_profiles_tab_fits_the_smallest_settings_window(app, settings, profi
     original_geometry = settings.geometry()
     try:
         _click_tab(settings, "Defaults")
-        settings.geometry("420x420")
+        settings.geometry(_smallest_settings_geometry())
         settle(settings, 250)
         _click_tab(settings, "Profiles")
         settle(settings, 250)
@@ -2533,7 +2572,7 @@ def test_the_appearance_tab_scrolls_and_fits_the_smallest_settings_window(app, s
     original_geometry = settings.geometry()
     try:
         _click_tab(settings, "Defaults")
-        settings.geometry("420x420")
+        settings.geometry(_smallest_settings_geometry())
         settle(settings, 250)
         _click_tab(settings, "Appearance")
         settle(settings, 250)
