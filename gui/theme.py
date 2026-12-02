@@ -7,6 +7,7 @@ time, before any other module that reads these constants gets loaded.
 That's what lets every component file keep importing plain names like
 HEARTH_PAPER unchanged; this file alone decides what they equal."""
 
+import math
 import os
 import sys
 import ctypes
@@ -501,6 +502,36 @@ def center_over_parent(window, width: int, height: int) -> None:
         x = (window.winfo_screenwidth() - on_screen_width) // 2
         y = (window.winfo_screenheight() - on_screen_height) // 2
     window.geometry(f"{width}x{height}+{max(x, 0)}+{max(y, 0)}")
+
+
+# How much of the screen's height a popup that sizes itself to its content
+# leaves free: the title bar, the taskbar and some breathing room. Tk can't say
+# where the taskbar is, so this is a rough allowance and not the real working
+# area. In the same units as the popup's size, before display scaling.
+SCREEN_ROOM_PX = 100
+
+
+def size_to_content(window, width: int) -> int:
+    """Sizes a popup to fit what is in it and centres it over its parent, the
+    way center_over_parent() does. The width is the one given, and the height is
+    whatever the content asks for, but never more than the screen's height less
+    SCREEN_ROOM_PX. Returns the height, in the same units as the width.
+
+    Call it once the whole popup is built, while it is still hidden. A popup used
+    to be given a fixed height picked by hand, which left empty space under the
+    content with the usual font and cut off the buttons with a wider one, the
+    OpenDyslexic font, or on a small screen.
+
+    When the content is taller than the screen allows, the window is capped and
+    the bottom of the content is cut off. Pack the buttons first, at the bottom,
+    so that they are the part that stays."""
+    window.update_idletasks()
+    scale = _window_scaling(window)
+    needed = math.ceil(window.winfo_reqheight() / scale)
+    room = math.floor(window.winfo_screenheight() / scale) - SCREEN_ROOM_PX
+    height = max(1, min(needed, room))
+    center_over_parent(window, width, height)
+    return height
 
 
 def _window_scaling(window) -> float:

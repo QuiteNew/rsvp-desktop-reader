@@ -5,8 +5,11 @@ from core.settings_store import CHUNK_SIZE_RANGE, CHUNK_CHAR_TARGET_RANGE
 from gui.components.dialog_keys import bind_dialog_keys
 from gui.theme import (
     HEARTH_PAPER, COCOA_INK, WARM_TAUPE, WARM_LINE, EMBER_GLOW, EMBER_GLOW_HOVER,
-    FONT_BODY, apply_app_icon, center_over_parent,
+    FONT_BODY, apply_app_icon, size_to_content,
 )
+
+# The window is this wide; its height is whatever its content needs.
+WINDOW_WIDTH = 470
 
 # The two things a change here can land on, shown on the selector at the top
 # of the window and passed back to the caller as "current" / "defaults".
@@ -72,13 +75,20 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
 
         self.title("Chunking")
         apply_app_icon(self)
-        center_over_parent(self, 470, 690)
         self.resizable(False, False)
         self.configure(fg_color=HEARTH_PAPER)
 
         self.label_font = ctk.CTkFont(family=FONT_BODY, size=13)
         self.small_font = ctk.CTkFont(family=FONT_BODY, size=11)
         self.button_font = ctk.CTkFont(family=FONT_BODY, size=13)
+
+        # The buttons are packed first, at the bottom, so that if the window is
+        # ever cut short to fit the screen it is the content that gets cut and
+        # Close and Apply stay.
+        button_row = ctk.CTkFrame(self, fg_color="transparent")
+        button_row.pack(side="bottom", fill="x", padx=18, pady=(14, 16))
+        self._styled_button(button_row, "Close", self.destroy, width=90).pack(side="left")
+        self._styled_button(button_row, "Apply", self._handle_apply, width=90).pack(side="right")
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=18, pady=(16, 0))
@@ -169,11 +179,8 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
         self.target_selector.set(self._initial_target)
         self._load_target(self._initial_target)
 
-        # ---- Buttons ----
-        button_row = ctk.CTkFrame(self, fg_color="transparent")
-        button_row.pack(fill="x", padx=18, pady=(8, 16))
-        self._styled_button(button_row, "Close", self.destroy, width=90).pack(side="left")
-        self._styled_button(button_row, "Apply", self._handle_apply, width=90).pack(side="right")
+        # As tall as the content needs, now that all of it is built.
+        size_to_content(self, WINDOW_WIDTH)
 
         # Esc does what Close does. There is no Enter, so a key press can't
         # apply anything by accident.

@@ -12,6 +12,8 @@ owner is hidden (the same set-up as test_window_esc.py).
 TEXT: Ann and Bob start two lines each, so Auto ticks them. Cat starts only one,
 so she gets an unticked row."""
 
+import math
+import tkinter
 from types import SimpleNamespace
 
 import customtkinter as ctk
@@ -24,6 +26,7 @@ from gui.components.speaker_cues_window import (
     SPEAKER_LIST_MAX_PX, SPEAKER_ROW_PX, STYLE_LABELS, SpeakerCuesWindow,
     appearances_text, preview_plan,
 )
+from gui.theme import SCREEN_ROOM_PX
 
 from tk_helpers import click_button, settle
 
@@ -66,10 +69,15 @@ def owner(root, wait_until_shown):
 
 
 @pytest.fixture
-def make(owner, wait_until_shown):
+def make(owner, wait_until_shown, monkeypatch):
     """Open the window with the saved values given (the defaults otherwise),
     shown and ready. Hands back the window, the two Apply callbacks' Calls and
-    the player."""
+    the player.
+
+    The screen is made very tall, so that the size a window gets is what its
+    content asks for and never the cap a short or high-DPI screen puts on it. A
+    test of the cap sets a short screen of its own after this one."""
+    monkeypatch.setattr(tkinter.Misc, "winfo_screenheight", lambda self: 100000)
     opened = []
 
     def build(enabled=False, name_tag=True, flash=True, sound="off", style="bell",
@@ -201,18 +209,27 @@ def test_the_scrollbar_does_not_make_the_list_taller(make):
     assert window.speaker_list._scrollbar.cget("height") == 3 * 34
 
 
-def test_the_window_is_shorter_with_no_list_to_show(make):
+def test_the_window_is_as_tall_as_its_content_needs(make):
     with_list, *_ = make()
     without_transcript, *_ = make(transcript=None)
     without_names, *_ = make(transcript=_transcript(text="just some words"))
-    # In screen pixels, so scaled the way CustomTkinter scales the size given
-    # to geometry() on a high-DPI display.
-    def on_screen(window, height):
-        return round(height * window._get_window_scaling())
+    for window in (with_list, without_transcript, without_names):
+        # In screen pixels, a window can be a pixel or two off what its content
+        # asked for from rounding the size it was given on a scaled display.
+        slack = math.ceil(window._get_window_scaling()) + 1
+        assert 0 <= window.winfo_height() - window.winfo_reqheight() <= slack
+    assert with_list.winfo_height() > without_transcript.winfo_height(), "less to show without a list"
+    assert with_list.winfo_height() > without_names.winfo_height()
 
-    assert with_list.winfo_height() == on_screen(with_list, 740)
-    assert without_transcript.winfo_height() == on_screen(without_transcript, 580)
-    assert without_names.winfo_height() == on_screen(without_names, 580)
+
+def test_on_a_short_screen_the_window_is_cut_short_and_keeps_close_and_apply(make, monkeypatch):
+    monkeypatch.setattr(tkinter.Misc, "winfo_screenheight", lambda self: round(480 * self._get_window_scaling()))
+    window, *_ = make()
+    assert window.winfo_height() == round((480 - SCREEN_ROOM_PX) * window._get_window_scaling())
+    assert window.winfo_reqheight() > window.winfo_height()
+    bottom = window.winfo_rooty() + window.winfo_height()
+    assert window.apply_button.winfo_rooty() + window.apply_button.winfo_height() <= bottom
+    assert window.close_button.winfo_rooty() + window.close_button.winfo_height() <= bottom
 
 
 def test_the_window_is_tall_enough_for_everything_in_it(make):

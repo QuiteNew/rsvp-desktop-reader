@@ -8,7 +8,7 @@ from core.speakers import speaker_rows, speakers_to_save
 from gui.components.dialog_keys import bind_dialog_keys
 from gui.theme import (
     HEARTH_PAPER, COCOA_INK, WARM_TAUPE, WARM_LINE, EMBER_GLOW, EMBER_GLOW_HOVER,
-    FONT_BODY, apply_app_icon, center_over_parent,
+    FONT_BODY, apply_app_icon, size_to_content,
 )
 
 # What the sound and style choices are called on screen, by the value saved
@@ -32,12 +32,9 @@ PREVIEW_PAUSE_MS = 250
 SPEAKER_LIST_MAX_PX = 136
 SPEAKER_ROW_PX = 34
 
-# The window's size. It's shorter when there's no speaker list to show, and
-# never taller than the Chunking window's 690 by much, so it still fits a
-# small laptop screen.
+# The window is this wide. Its height is whatever its content needs, which is
+# less with no speaker list to show, and never more than the screen allows.
 WINDOW_WIDTH = 470
-WINDOW_HEIGHT_WITH_LIST = 740
-WINDOW_HEIGHT_WITHOUT_LIST = 580
 
 # How far the name position buttons are pushed in, so they sit under the
 # text of the tick box above them rather than under its box.
@@ -127,14 +124,22 @@ class SpeakerCuesWindow(ctk.CTkToplevel):
 
         self.title("Speaker cues")
         apply_app_icon(self)
-        height = WINDOW_HEIGHT_WITH_LIST if self._loaded_rows else WINDOW_HEIGHT_WITHOUT_LIST
-        center_over_parent(self, WINDOW_WIDTH, height)
         self.resizable(False, False)
         self.configure(fg_color=HEARTH_PAPER)
 
         self.label_font = ctk.CTkFont(family=FONT_BODY, size=13)
         self.small_font = ctk.CTkFont(family=FONT_BODY, size=11)
         self.button_font = ctk.CTkFont(family=FONT_BODY, size=13)
+
+        # The buttons are packed first, at the bottom, so that if the window is
+        # ever cut short to fit the screen it is the content that gets cut and
+        # Close and Apply stay.
+        button_row = ctk.CTkFrame(self, fg_color="transparent")
+        button_row.pack(side="bottom", fill="x", padx=18, pady=(14, 16))
+        self.close_button = self._styled_button(button_row, "Close", self.destroy, width=90)
+        self.close_button.pack(side="left")
+        self.apply_button = self._styled_button(button_row, "Apply", self._handle_apply, width=90)
+        self.apply_button.pack(side="right")
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=18, pady=(16, 0))
@@ -193,13 +198,8 @@ class SpeakerCuesWindow(ctk.CTkToplevel):
         self.tag_position_selector.set(POSITION_LABELS[tag_position])
         self._update_tag_position_state()
 
-        # ---- Buttons ----
-        button_row = ctk.CTkFrame(self, fg_color="transparent")
-        button_row.pack(fill="x", padx=18, pady=(8, 16))
-        self.close_button = self._styled_button(button_row, "Close", self.destroy, width=90)
-        self.close_button.pack(side="left")
-        self.apply_button = self._styled_button(button_row, "Apply", self._handle_apply, width=90)
-        self.apply_button.pack(side="right")
+        # As tall as the content needs, now that all of it is built.
+        size_to_content(self, WINDOW_WIDTH)
 
         # Esc does what Close does. There is no Enter, so a key press in a
         # name box can't apply anything by accident.
