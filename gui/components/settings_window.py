@@ -657,7 +657,7 @@ class SettingsWindow(ctk.CTkToplevel):
 
         holder = self._defaults_item(scroll, searchable=False)
         PlainLabel(
-            holder, text="Changes for the WPM slider take effect after clicking Apply.",
+            holder, text="Changes to the speed, the colours and the word size take effect after clicking Apply.",
             text_color=COCOA_INK, font=self.small_font,
         ).pack(anchor="w", pady=(0, 20))
         self._separate(holder)
@@ -753,7 +753,7 @@ class SettingsWindow(ctk.CTkToplevel):
         ).pack(fill="x", pady=(0, 20))
         self._separate(holder)
 
-        length_description = "Length of the vertical guide marks, as a percentage of the current word so they keep scaling with the Word Size setting above. Applies globally."
+        length_description = "Length of the vertical guide marks, as a percentage of the current word so they keep scaling with the Word size setting above. Applies globally."
         holder = self._defaults_item(
             scroll, "Mark length",
             "guide marks vertical lines height size percent percentage crosshair",
@@ -942,7 +942,7 @@ class SettingsWindow(ctk.CTkToplevel):
 
         holder = self._defaults_item(scroll, searchable=False)
         WrappingLabel(
-            holder, text="Skip controls below apply immediately, to the current transcript and all future ones",
+            holder, text="Skip controls below apply immediately, to the current transcript and all future ones.",
             text_color=COCOA_INK, font=self.small_font,
         ).pack(fill="x", pady=(0, 10))
 
