@@ -828,6 +828,8 @@ class ReaderDisplay(ctk.CTkFrame):
         together with the Word Size setting."""
         self._guide_mark_length_ratio = percent / 100
         self._update_guide_marks()
+        # The ribbon sits below the tips of the marks, so it moves with them.
+        self._update_peripheral_context()
 
     def set_guide_mark_color(self, color: str) -> None:
         """Color of the two vertical guide marks (above/below the
@@ -1329,9 +1331,13 @@ class ReaderDisplay(ctk.CTkFrame):
 
         # The lowest point a guide mark can reach (its outer tip),
         # computed the same way _update_guide_marks() does, so the ribbon
-        # clears it even when the marks are hidden (paused).
+        # clears it even when the marks are hidden (paused). The marks are
+        # drawn length * scale tall, so the length is scaled here too. With
+        # the plain length the ribbon started partway down the marks on a
+        # scaled display, and a horizontal tick ran through the words.
         gap = self.GUIDE_MARK_MIN_GAP_PX
-        outer_bottom_y = self._focus_y + self._focus_half_height + gap + self._guide_mark_length()
+        scale = self._get_widget_scaling()
+        outer_bottom_y = self._focus_y + self._focus_half_height + gap + self._guide_mark_length() * scale
 
         self.context_current.update_idletasks()
         current_width = self.context_current.winfo_reqwidth()
