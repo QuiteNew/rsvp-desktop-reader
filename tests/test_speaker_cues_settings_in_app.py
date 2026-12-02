@@ -66,10 +66,10 @@ def _open_the_window(app):
 
 
 def _apply_and_close(app, settings, window):
+    """Click Apply, which closes the window, then close Settings."""
     click_button(window.apply_button)
-    settle(app, 100)
-    click_button(window.close_button)
     settle(app, 200)
+    assert not window.winfo_exists(), "Apply closes the Speaker cues window"
     click_button(_button(settings, "Close"))
     settle(app, 200)
     assert not settings.winfo_exists()

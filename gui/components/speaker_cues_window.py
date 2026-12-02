@@ -88,9 +88,9 @@ class SpeakerCuesWindow(ctk.CTkToplevel):
     Apply hands the top part to on_apply(enabled, name_tag, flash, sound,
     style, tag_position) and, when a transcript is shown, its list to
     on_apply_speakers(transcript_id, speakers), where speakers is None for
-    Automatic (see speakers_to_save() in core/speakers.py). The window stays
-    open after Apply, the same as the Chunking window, and Close (or Esc)
-    leaves without applying anything more."""
+    Automatic (see speakers_to_save() in core/speakers.py). Apply closes the
+    window once both went through, the same as Apply in Settings and in the
+    Chunking window, and Close (or Esc) leaves without applying anything."""
 
     def __init__(
         self, master,
@@ -193,12 +193,9 @@ class SpeakerCuesWindow(ctk.CTkToplevel):
         self.tag_position_selector.set(POSITION_LABELS[tag_position])
         self._update_tag_position_state()
 
-        # ---- Status line + buttons ----
-        self.status_label = ctk.CTkLabel(self, text="", text_color=COCOA_INK, font=self.small_font)
-        self.status_label.pack(padx=18, pady=(0, 4), anchor="w")
-
+        # ---- Buttons ----
         button_row = ctk.CTkFrame(self, fg_color="transparent")
-        button_row.pack(fill="x", padx=18, pady=(0, 16))
+        button_row.pack(fill="x", padx=18, pady=(8, 16))
         self.close_button = self._styled_button(button_row, "Close", self.destroy, width=90)
         self.close_button.pack(side="left")
         self.apply_button = self._styled_button(button_row, "Apply", self._handle_apply, width=90)
@@ -407,4 +404,5 @@ class SpeakerCuesWindow(ctk.CTkToplevel):
         )
         if self._transcript is not None and self._row_widgets:
             self.on_apply_speakers(self._transcript.id, speakers_to_save(self.current_rows()))
-        self.status_label.configure(text="Applied.")
+        # If either call raised, we never get here and the window stays open.
+        self.destroy()

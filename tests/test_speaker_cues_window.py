@@ -346,8 +346,39 @@ def test_apply_hands_back_what_is_on_screen(make):
 
     assert applied.calls == [(True, False, True, "per_speaker", "wood", "top_right")]
     assert applied_speakers.calls == [("t-1", None)]
-    assert window.status_label.cget("text") == "Applied."
-    assert window.winfo_exists(), "the window stays open after Apply"
+    assert not window.winfo_exists(), "Apply closes the window"
+
+
+def test_apply_closes_the_window_with_no_list_too(make):
+    window, applied, applied_speakers, _ = make(transcript=None)
+    click_button(window.apply_button)
+    assert len(applied.calls) == 1
+    assert not window.winfo_exists()
+
+
+def test_the_window_stays_open_if_applying_the_settings_fails(make):
+    window, _, applied_speakers, _ = make()
+
+    def fail(*arguments):
+        raise RuntimeError("could not apply")
+
+    window.on_apply = fail
+    with pytest.raises(RuntimeError):
+        window._handle_apply()
+    assert window.winfo_exists()
+    assert applied_speakers.calls == [], "the list is not applied after the settings failed"
+
+
+def test_the_window_stays_open_if_applying_the_list_fails(make):
+    window, applied, _, _ = make()
+
+    def fail(*arguments):
+        raise RuntimeError("could not apply")
+
+    window.on_apply_speakers = fail
+    with pytest.raises(RuntimeError):
+        window._handle_apply()
+    assert window.winfo_exists()
 
 
 def test_apply_saves_a_changed_list(make):
