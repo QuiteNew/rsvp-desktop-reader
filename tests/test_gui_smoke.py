@@ -348,6 +348,103 @@ def test_chunking_dialog_applies_to_defaults_only(app):
     app.canvas.stop()
 
 
+def test_applying_in_the_chunking_dialog_closes_it(app):
+    """Apply closes the window, the same as Apply in Settings, whether it
+    applied to the open transcript or to new ones."""
+    from gui.components.chunking_settings_window import TARGET_CURRENT, TARGET_DEFAULTS
+
+    _load_reading_transcript(app)
+    for target in (TARGET_DEFAULTS, TARGET_CURRENT):
+        dialog = _open_chunking_dialog(app)
+        try:
+            dialog.target_selector.set(target)
+            dialog._handle_apply()
+            assert not dialog.winfo_exists(), target
+        finally:
+            dialog.destroy()
+            app._settings_window.destroy()
+
+    app.canvas.stop()
+
+
+def test_the_chunking_dialog_stays_open_if_applying_fails(app):
+    """The window closes only after the change went through, so a failure
+    leaves it there with what was typed in."""
+    from gui.components.chunking_settings_window import ChunkingSettingsWindow
+
+    def fail(*arguments):
+        raise RuntimeError("could not apply")
+
+    app._open_settings_window()
+    dialog = ChunkingSettingsWindow(app._settings_window, False, 2, "fixed", 14, None, fail)
+    try:
+        with pytest.raises(RuntimeError):
+            dialog._handle_apply()
+        assert dialog.winfo_exists()
+    finally:
+        dialog.destroy()
+        app._settings_window.destroy()
+
+
+def test_the_chunking_note_says_what_apply_will_change(app):
+    """The window closes on Apply, so the note under the selector says before
+    the click what it will change, and follows the selector."""
+    from gui.components.chunking_settings_window import (
+        NOTE_CURRENT, NOTE_DEFAULTS, TARGET_CURRENT, TARGET_DEFAULTS,
+    )
+
+    _load_reading_transcript(app)
+    dialog = _open_chunking_dialog(app)
+    try:
+        assert dialog.target_note.cget("text") == NOTE_DEFAULTS, "it opens on new transcripts"
+        dialog.target_selector.set(TARGET_CURRENT)
+        dialog._handle_target_changed(TARGET_CURRENT)
+        assert dialog.target_note.cget("text") == NOTE_CURRENT
+        dialog.target_selector.set(TARGET_DEFAULTS)
+        dialog._handle_target_changed(TARGET_DEFAULTS)
+        assert dialog.target_note.cget("text") == NOTE_DEFAULTS
+    finally:
+        dialog.destroy()
+        app._settings_window.destroy()
+
+    app.canvas.stop()
+
+
+def test_the_chunking_note_with_no_transcript_open(app):
+    """With nothing open there is only one thing Apply can change, and the note
+    says so and how to reach the other."""
+    from gui.components.chunking_settings_window import NOTE_DEFAULTS_ONLY, ChunkingSettingsWindow
+
+    app._open_settings_window()
+    dialog = ChunkingSettingsWindow(app._settings_window, False, 2, "fixed", 14, None, lambda *arguments: None)
+    try:
+        assert dialog.target_note.cget("text") == NOTE_DEFAULTS_ONLY
+    finally:
+        dialog.destroy()
+        app._settings_window.destroy()
+
+
+def test_the_two_chunking_notes_take_the_same_room(app):
+    """So the controls under the note don't move when the selector is flipped."""
+    from gui.components.chunking_settings_window import TARGET_CURRENT, TARGET_DEFAULTS
+
+    _load_reading_transcript(app)
+    dialog = _open_chunking_dialog(app)
+    try:
+        heights = set()
+        for target in (TARGET_DEFAULTS, TARGET_CURRENT):
+            dialog.target_selector.set(target)
+            dialog._handle_target_changed(target)
+            dialog.update_idletasks()
+            heights.add(dialog.target_note.winfo_reqheight())
+        assert len(heights) == 1, heights
+    finally:
+        dialog.destroy()
+        app._settings_window.destroy()
+
+    app.canvas.stop()
+
+
 def test_adaptive_transcript_reads_in_main_window(app):
     """A transcript in adaptive mode opens into a live reader whose session
     carries the adaptive mode and width; a representative reader sweep still

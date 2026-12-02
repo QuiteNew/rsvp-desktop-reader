@@ -13,6 +13,16 @@ from gui.theme import (
 TARGET_CURRENT = "This transcript"
 TARGET_DEFAULTS = "New transcripts"
 
+# The note under the selector says what Apply is about to change, so it is
+# known before the click, because the window closes once Apply is pressed and
+# can't say it afterwards.
+NOTE_CURRENT = ("Apply changes the transcript that is open now, and the reader "
+                "picks it up as you read.")
+NOTE_DEFAULTS = ("Apply sets what transcripts created later start with. The open "
+                 "transcript stays as it is.")
+NOTE_DEFAULTS_ONLY = ("No transcript is open, so Apply sets what transcripts created "
+                      "later start with. Open one to change it on its own.")
+
 
 class ChunkingSettingsWindow(ctk.CTkToplevel):
     """Every chunking setting in one place: whether words are grouped, whether
@@ -22,7 +32,11 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
     The selector at the top chooses what a change lands on, the transcript
     open right now or the defaults new transcripts start from. The controls
     load from whichever is selected and Apply writes back to it, so the same
-    window serves both. When nothing is open, only the defaults can be set."""
+    window serves both. When nothing is open, only the defaults can be set.
+
+    Apply closes the window, the same as Apply in Settings. The note under the
+    selector says what it will change, since nothing is left on screen to say
+    it afterwards."""
 
     def __init__(
         self, master,
@@ -42,7 +56,8 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
 
         # The starting values behind each target, so flipping the selector can
         # reload the controls from the one chosen. The current-transcript entry
-        # only exists when a transcript is open.
+        # only exists when a transcript is open. They are never changed here,
+        # since Apply closes the window.
         self._values = {
             TARGET_DEFAULTS: {
                 "enabled": default_enabled, "size": default_size,
@@ -81,16 +96,11 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
             command=self._handle_target_changed,
         )
         self.target_selector.pack(fill="x", pady=(4, 4))
-        if self._has_transcript:
-            note = ("\"This transcript\" changes the one open now and takes effect as you read. "
-                    "\"New transcripts\" sets what transcripts created later start with.")
-        else:
-            note = ("No transcript is open, so these set what transcripts created later start with. "
-                    "Open one to change it on its own.")
-        ctk.CTkLabel(
-            body, text=note, text_color=COCOA_INK, font=self.small_font,
+        self.target_note = ctk.CTkLabel(
+            body, text="", text_color=COCOA_INK, font=self.small_font,
             wraplength=430, justify="left",
-        ).pack(anchor="w", pady=(0, 16))
+        )
+        self.target_note.pack(anchor="w", pady=(0, 16))
 
         # ---- Group words on/off ----
         self.group_switch = self._styled_switch(body, "Group words together")
@@ -159,12 +169,9 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
         self.target_selector.set(self._initial_target)
         self._load_target(self._initial_target)
 
-        # ---- Status line + buttons ----
-        self.status_label = ctk.CTkLabel(self, text="", text_color=COCOA_INK, font=self.small_font)
-        self.status_label.pack(padx=18, pady=(0, 4), anchor="w")
-
+        # ---- Buttons ----
         button_row = ctk.CTkFrame(self, fg_color="transparent")
-        button_row.pack(fill="x", padx=18, pady=(0, 16))
+        button_row.pack(fill="x", padx=18, pady=(8, 16))
         self._styled_button(button_row, "Close", self.destroy, width=90).pack(side="left")
         self._styled_button(button_row, "Apply", self._handle_apply, width=90).pack(side="right")
 
@@ -214,10 +221,16 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
         self.size_label.configure(text=f"{v['size']} words")
         self.width_slider.set(v["char_target"])
         self.width_label.configure(text=f"{v['char_target']} chars")
+        self.target_note.configure(text=self._note_for(target))
+
+    def _note_for(self, target: str) -> str:
+        """What Apply will change when the given target is selected."""
+        if not self._has_transcript:
+            return NOTE_DEFAULTS_ONLY
+        return NOTE_CURRENT if target == TARGET_CURRENT else NOTE_DEFAULTS
 
     def _handle_target_changed(self, target: str) -> None:
         self._load_target(target)
-        self.status_label.configure(text="")
 
     def _handle_apply(self) -> None:
         target = self.target_selector.get()
@@ -226,13 +239,7 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
         size = int(self.size_slider.get())
         char_target = int(self.width_slider.get())
 
-        # Remember what was just applied, so switching the selector away and
-        # back shows the applied values rather than the originals.
-        self._values[target] = {
-            "enabled": enabled, "size": size, "mode": mode, "char_target": char_target,
-        }
         target_key = "current" if target == TARGET_CURRENT else "defaults"
         self.on_apply(target_key, enabled, size, mode, char_target)
-        self.status_label.configure(
-            text="Applied to this transcript." if target == TARGET_CURRENT else "Applied to new transcripts."
-        )
+        # If on_apply raised, we never get here and the window stays open.
+        self.destroy()

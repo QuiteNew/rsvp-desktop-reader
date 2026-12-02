@@ -52,8 +52,8 @@ def _button(window, text):
 
 def _apply_in_the_chunking_window(app, target, enabled, size):
     """Open Settings, click Configure chunking, set the window up and click
-    Apply. Then close the chunking window and Settings with their Close
-    buttons."""
+    Apply, which closes the chunking window. Then close Settings with its Close
+    button."""
     app._open_settings_window()
     settle(app, 300)
     settings = app._settings_window
@@ -74,10 +74,9 @@ def _apply_in_the_chunking_window(app, target, enabled, size):
     settle(window, 60)
     assert window.size_label.cget("text") == f"{size} words"
     click_button(_button(window, "Apply"))
-    settle(app, 100)
-
-    click_button(_button(window, "Close"))
     settle(app, 200)
+    assert not window.winfo_exists(), "Apply closes the chunking window"
+
     click_button(_button(settings, "Close"))
     settle(app, 200)
     assert not settings.winfo_exists()
