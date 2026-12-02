@@ -52,31 +52,37 @@ class Footer(ctk.CTkFrame):
         left = ctk.CTkFrame(self, fg_color="transparent")
         left.grid(row=0, column=0, sticky="nsew")
 
-        font_row = ctk.CTkFrame(left, fg_color="transparent")
-        font_row.pack(pady=6)
-        ctk.CTkLabel(font_row, text="Font", text_color=COCOA_INK, font=label_font).pack(side="left", padx=(0, 8))
+        # The two rows share one grid, so the names stand in one column and the
+        # swatches in the next. Each row used to be centred on its own, and the
+        # longer word "Background" pushed its swatch away from the Font one.
+        swatches = ctk.CTkFrame(left, fg_color="transparent")
+        swatches.pack()
+
+        ctk.CTkLabel(swatches, text="Font", text_color=COCOA_INK, font=label_font).grid(
+            row=0, column=0, sticky="w", padx=(0, 8), pady=6,
+        )
         self.font_swatch = ctk.CTkButton(
-            font_row, text="", width=28, height=28, corner_radius=8,
+            swatches, text="", width=28, height=28, corner_radius=8,
             border_width=2, border_color=WARM_LINE,
             command=self._pick_font_color,
         )
-        self.font_swatch.pack(side="left")
+        self.font_swatch.grid(row=0, column=1, pady=6)
 
-        bg_row = ctk.CTkFrame(left, fg_color="transparent")
-        bg_row.pack(pady=6)
-        ctk.CTkLabel(bg_row, text="Background", text_color=COCOA_INK, font=label_font).pack(side="left", padx=(0, 8))
+        ctk.CTkLabel(swatches, text="Background", text_color=COCOA_INK, font=label_font).grid(
+            row=1, column=0, sticky="w", padx=(0, 8), pady=6,
+        )
         self.background_swatch = ctk.CTkButton(
-            bg_row, text="", width=28, height=28, corner_radius=8,
+            swatches, text="", width=28, height=28, corner_radius=8,
             border_width=2, border_color=WARM_LINE,
             command=self._pick_background_color,
         )
-        self.background_swatch.pack(side="left")
+        self.background_swatch.grid(row=1, column=1, pady=6)
 
         # ---- Middle: WPM (bold) + skip/slider row + chunking row ----
         middle = ctk.CTkFrame(self, fg_color="transparent")
         middle.grid(row=0, column=1, sticky="nsew")
         self.wpm_label = ctk.CTkLabel(middle, text="300 WPM", text_color=COCOA_INK, font=wpm_font)
-        self.wpm_label.pack(pady=(10, 0))
+        self.wpm_label.pack(pady=(8, 0))
 
         slider_row = ctk.CTkFrame(middle, fg_color="transparent")
         slider_row.pack(padx=15, pady=(4, 0), fill="x")
@@ -109,7 +115,9 @@ class Footer(ctk.CTkFrame):
         # transcript. The store persists both; the open reader re-groups in
         # place without restarting.
         chunk_row = ctk.CTkFrame(middle, fg_color="transparent")
-        chunk_row.pack(pady=(6, 0))
+        # The same room under the row as the speed has above it, so the row
+        # isn't left almost touching the bottom edge of the band.
+        chunk_row.pack(pady=(6, 6))
 
         self.chunk_switch = ctk.CTkSwitch(
             chunk_row, text="Group", font=label_font, text_color=COCOA_INK,
