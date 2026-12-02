@@ -40,6 +40,15 @@ PROFILES_TAB_NAME = "Profiles"
 MIN_WIDTH = 450
 MIN_HEIGHT = 420
 
+# The names in front of the colour swatches in the Defaults tab. They share one
+# column, as wide as the longest of them (see _color_row()), so the swatches
+# start at the same place.
+COLOUR_ROW_NAMES = ("Font colour", "Highlight colour", "Background colour", "Mark colour")
+
+# A little room beyond the longest name, so the column is never a pixel narrower
+# than the name once the display scale has rounded the two.
+COLOUR_ROW_EXTRA_PX = 4
+
 # The note at the top of the Defaults tab. Only the first five settings there
 # are what new transcripts start with; everything else applies straight away.
 DEFAULTS_NOTE = (
@@ -611,7 +620,7 @@ class SettingsWindow(ctk.CTkToplevel):
         wpm_row = ctk.CTkFrame(holder, fg_color="transparent")
         wpm_row.pack(fill="x", pady=6)
         PlainLabel(wpm_row, text="Speed", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.default_wpm_label = PlainLabel(wpm_row, text=f"{wpm} WPM", width=70, text_color=COCOA_INK, font=self.label_font)
+        self.default_wpm_label = PlainLabel(wpm_row, text=f"{wpm} WPM", width=70, anchor="e", text_color=COCOA_INK, font=self.label_font)
         self.default_wpm_label.pack(side="right")
         self.default_wpm_slider = self._styled_slider(
             holder, WPM_RANGE[0], WPM_RANGE[1], 90,
@@ -637,7 +646,7 @@ class SettingsWindow(ctk.CTkToplevel):
         size_row = ctk.CTkFrame(holder, fg_color="transparent")
         size_row.pack(fill="x", pady=6)
         PlainLabel(size_row, text="Word size", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.default_font_size_label = PlainLabel(size_row, text=f"{font_size} px", width=70, text_color=COCOA_INK, font=self.label_font)
+        self.default_font_size_label = PlainLabel(size_row, text=f"{font_size} px", width=70, anchor="e", text_color=COCOA_INK, font=self.label_font)
         self.default_font_size_label.pack(side="right")
         self.default_font_size_slider = self._styled_slider(
             holder, FONT_SIZE_RANGE[0], FONT_SIZE_RANGE[1], FONT_SIZE_RANGE[1] - FONT_SIZE_RANGE[0],
@@ -753,7 +762,7 @@ class SettingsWindow(ctk.CTkToplevel):
         length_row = ctk.CTkFrame(holder, fg_color="transparent")
         length_row.pack(fill="x", pady=6)
         PlainLabel(length_row, text="Mark length", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.guide_mark_length_label = PlainLabel(length_row, text=f"{guide_mark_length_percent}%", width=70, text_color=COCOA_INK, font=self.label_font)
+        self.guide_mark_length_label = PlainLabel(length_row, text=f"{guide_mark_length_percent}%", width=70, anchor="e", text_color=COCOA_INK, font=self.label_font)
         self.guide_mark_length_label.pack(side="right")
         self.default_guide_mark_length_percent = guide_mark_length_percent
         self.guide_mark_length_slider = self._styled_slider(
@@ -941,7 +950,7 @@ class SettingsWindow(ctk.CTkToplevel):
         skip_row = ctk.CTkFrame(holder, fg_color="transparent")
         skip_row.pack(fill="x", pady=6)
         PlainLabel(skip_row, text="Skip amount", width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
-        self.skip_word_count_label = PlainLabel(skip_row, text=f"{skip_word_count} words", width=70, text_color=COCOA_INK, font=self.label_font)
+        self.skip_word_count_label = PlainLabel(skip_row, text=f"{skip_word_count} words", width=70, anchor="e", text_color=COCOA_INK, font=self.label_font)
         self.skip_word_count_label.pack(side="right")
         self.skip_word_count_slider = self._styled_slider(
             holder, SKIP_WORD_COUNT_RANGE[0], SKIP_WORD_COUNT_RANGE[1], SKIP_WORD_COUNT_RANGE[1] - SKIP_WORD_COUNT_RANGE[0],
@@ -988,10 +997,19 @@ class SettingsWindow(ctk.CTkToplevel):
         row.pack(fill="x", pady=(20, 0))
         self._styled_button(row, "Reset to Original Defaults", command, width=200).pack(anchor="w")
 
+    def _colour_name_width(self) -> int:
+        """How wide the column of colour names is, in the app's own pixels: the
+        longest name in the font in use. A font with wider letters, like
+        OpenDyslexic, makes the column wider, and the swatches follow."""
+        return max(self.label_font.measure(name) for name in COLOUR_ROW_NAMES) + COLOUR_ROW_EXTRA_PX
+
     def _color_row(self, tab, label, color, command) -> ctk.CTkButton:
         row = ctk.CTkFrame(tab, fg_color="transparent")
         row.pack(fill="x", pady=6)
-        PlainLabel(row, text=label, width=90, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        PlainLabel(
+            row, text=label, width=self._colour_name_width(), anchor="w",
+            text_color=COCOA_INK, font=self.label_font,
+        ).pack(side="left")
         swatch = ctk.CTkButton(
             row, text="", width=28, height=28, corner_radius=8,
             border_width=2, border_color=WARM_LINE, fg_color=color, command=command,
