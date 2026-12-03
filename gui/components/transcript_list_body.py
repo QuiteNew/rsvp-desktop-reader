@@ -17,6 +17,32 @@ OPEN_ROW_FILL = blend_colors(HEARTH_PAPER, EMBER_GLOW, 0.18)
 OPEN_ROW_BORDER = EMBER_GLOW
 ROW_BORDER_WIDTH = 2
 
+# The list's scroll bar. CustomTkinter's is 16 px wide with the thumb drawn 4 px
+# in from each side, which made a thick thumb standing 8 px from the sidebar's
+# edge. This one is 10 px wide with the thumb 2 px in, so the thumb is 6 px
+# thick, and it sits 2 px from the edge of the list's frame, which leaves the
+# thumb 4 px from the sidebar's edge. The rows stay where they were: the
+# canvas that holds them gives up on its right the room the bar no longer
+# uses (ROWS_TO_BAR_PX), so only the bar changes.
+SCROLLBAR_WIDTH_PX = 10
+SCROLLBAR_SPACING_PX = 2
+SCROLLBAR_EDGE_PX = 2
+ROWS_TO_BAR_PX = 8
+
+
+def slim_scrollbar(scroll: ctk.CTkScrollableFrame) -> None:
+    """Make a scrolling list's bar thinner and push it to the right, without
+    moving the list's contents. It reaches into the scrollable frame's `_scrollbar`
+    and `_parent_canvas`, the same way gui/components/profiles_tab.py does; if
+    CustomTkinter's inner names ever change, the bar simply stays as it was."""
+    try:
+        scroll._scrollbar.configure(width=SCROLLBAR_WIDTH_PX, border_spacing=SCROLLBAR_SPACING_PX)
+        scroll._scrollbar.grid_configure(padx=0)
+        left = scroll._apply_widget_scaling(scroll._parent_frame.cget("corner_radius"))
+        scroll._parent_canvas.grid_configure(padx=(left, scroll._apply_widget_scaling(ROWS_TO_BAR_PX)))
+    except AttributeError:
+        pass
+
 
 class TranscriptListBody(ctk.CTkFrame):
     """Scrollable list of saved transcripts, with a search box and sort
@@ -101,7 +127,8 @@ class TranscriptListBody(ctk.CTkFrame):
         divider.pack(fill="x", padx=8)
 
         self.entries_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
-        self.entries_frame.pack(fill="both", expand=True, padx=(8, 3), pady=(6, 8))
+        self.entries_frame.pack(fill="both", expand=True, padx=(8, SCROLLBAR_EDGE_PX), pady=(6, 8))
+        slim_scrollbar(self.entries_frame)
 
     def _show_sort_menu(self) -> None:
         """Popup menu of every sort mode, opened from sort_button: the
