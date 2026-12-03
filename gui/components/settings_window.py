@@ -64,6 +64,21 @@ def _app_loads_its_fonts() -> bool:
     return os.name == "nt"
 
 
+def stretch_scrollbar(scroll: ctk.CTkScrollableFrame) -> None:
+    """Let a scrolling list's bar run the whole height of the list.
+
+    CustomTkinter keeps the bar the list's corner radius (6 px) away from the
+    top and the bottom, as if the list had round corners, and the lists in
+    Settings are transparent and have none. That left a gap at both ends that
+    the thumb could never cross. The list's contents keep their place; only the
+    bar's own padding goes. If CustomTkinter's inner names ever change, the bar
+    simply stays where it was."""
+    try:
+        scroll._scrollbar.grid_configure(pady=0)
+    except AttributeError:
+        pass
+
+
 @dataclass
 class _DefaultsItem:
     """One entry of the Defaults tab, as the Settings search sees it. All of an
@@ -224,11 +239,14 @@ class SettingsWindow(ctk.CTkToplevel):
         self._build_profiles_tab(profiles_tab)
         self._build_stats_tab(stats_tab, transcripts)
 
+        # The red line under the tabs. It is only packed while it has something to
+        # say (see _show_message), because an empty one still takes a line of
+        # height, and that is room the scrolling lists could use.
         self.error_label = PlainLabel(self, text="", text_color="#E74C3C", font=self.small_font)
-        self.error_label.pack(padx=15, pady=(0, 5), anchor="w")
 
         button_row = ctk.CTkFrame(self, fg_color="transparent")
         button_row.pack(fill="x", padx=15, pady=(0, 15))
+        self.button_row = button_row
         ctk.CTkButton(
             button_row, text="Close", width=90, corner_radius=10,
             fg_color=EMBER_GLOW, hover_color=EMBER_GLOW_HOVER, text_color=COCOA_INK,
@@ -595,6 +613,7 @@ class SettingsWindow(ctk.CTkToplevel):
 
         scroll = ctk.CTkScrollableFrame(tab, fg_color="transparent")
         scroll.pack(fill="both", expand=True, padx=(0, 0))
+        stretch_scrollbar(scroll)
 
         self._defaults_scroll = scroll
 
@@ -1222,6 +1241,7 @@ class SettingsWindow(ctk.CTkToplevel):
         scroll = ctk.CTkScrollableFrame(tab, fg_color="transparent")
         scroll.pack(fill="both", expand=True)
         self._appearance_scroll = scroll
+        stretch_scrollbar(scroll)
 
         PlainLabel(
             scroll, text="Colour theme", text_color=COCOA_INK, font=self.label_font,
@@ -1333,8 +1353,13 @@ class SettingsWindow(ctk.CTkToplevel):
 
     def _show_message(self, text: str) -> None:
         """Put text on the red line at the bottom of the window, or clear it
-        when text is empty."""
+        when text is empty. The line only takes room while it has text."""
         self.error_label.configure(text=text)
+        if text:
+            if not self.error_label.winfo_manager():
+                self.error_label.pack(padx=15, pady=(0, 5), anchor="w", before=self.button_row)
+        elif self.error_label.winfo_manager():
+            self.error_label.pack_forget()
 
     def _handle_profile_popup_closed(self) -> None:
         """A popup opened from the Profiles tab is gone. Its own input grab
@@ -1366,6 +1391,7 @@ class SettingsWindow(ctk.CTkToplevel):
         that out here instead of leaving it to look like a bug."""
         scroll = ctk.CTkScrollableFrame(tab, fg_color="transparent")
         scroll.pack(fill="both", expand=True, padx=(0, 0))
+        stretch_scrollbar(scroll)
 
         WrappingLabel(
             scroll,
@@ -1446,7 +1472,7 @@ class SettingsWindow(ctk.CTkToplevel):
         haven't been drawn at all if that tab wasn't opened before. On Windows
         a box given the cursor in that state sometimes lost it to the window
         itself, so the cursor wasn't in the box."""
-        self.error_label.configure(text=message)
+        self._show_message(message)
         self.tabview.set(tab)
         self._update_apply_button()
         if tab == "Defaults":
@@ -1542,6 +1568,6 @@ class SettingsWindow(ctk.CTkToplevel):
         values["dyslexia_font_enabled"] = bool(self.dyslexia_font_switch.get())
         values["letter_spacing_level"] = LEVEL_NAMES.index(self.letter_spacing_selector.get())
 
-        self.error_label.configure(text="")
+        self._show_message("")
         self.on_apply(values)
         return True

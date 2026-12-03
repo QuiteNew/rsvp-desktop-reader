@@ -2262,7 +2262,7 @@ def test_the_profiles_tab_fits_the_smallest_settings_window(app, settings, profi
         settle(settings, 250)
 
         tabview_bottom = settings.tabview.winfo_y() + settings.tabview.winfo_height()
-        assert tabview_bottom <= settings.error_label.winfo_y()
+        assert tabview_bottom <= settings.button_row.winfo_y()
         assert profile_tab.winfo_reqheight() <= settings.tabview.tab("Profiles").winfo_height()
 
         labels = _text_labels(profile_tab)
@@ -2675,7 +2675,7 @@ def test_the_appearance_tab_scrolls_and_fits_the_smallest_settings_window(app, s
         settle(settings, 250)
 
         tabview_bottom = settings.tabview.winfo_y() + settings.tabview.winfo_height()
-        assert tabview_bottom <= settings.error_label.winfo_y()
+        assert tabview_bottom <= settings.button_row.winfo_y()
 
         scroll = settings._appearance_scroll
         assert isinstance(scroll, ctk.CTkScrollableFrame)
