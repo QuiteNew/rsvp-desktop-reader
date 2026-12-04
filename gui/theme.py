@@ -511,7 +511,7 @@ def center_over_parent(window, width: int, height: int) -> None:
 SCREEN_ROOM_PX = 100
 
 
-def size_to_content(window, width: int) -> int:
+def size_to_content(window, width: int, min_height: int = 1, widen: bool = False) -> int:
     """Sizes a popup to fit what is in it and centres it over its parent, the
     way center_over_parent() does. The width is the one given, and the height is
     whatever the content asks for, but never more than the screen's height less
@@ -522,6 +522,12 @@ def size_to_content(window, width: int) -> int:
     content with the usual font and cut off the buttons with a wider one, the
     OpenDyslexic font, or on a small screen.
 
+    min_height keeps a popup from getting smaller than it always was: the height
+    is at least that much, unless the screen has less room than that. widen lets
+    the popup grow past the width given when its content is wider, which a popup
+    with a line that does not wrap (a web address, say) can need with a wider
+    font. Both are in the same units as the width.
+
     When the content is taller than the screen allows, the window is capped and
     the bottom of the content is cut off. Pack the buttons first, at the bottom,
     so that they are the part that stays."""
@@ -529,7 +535,11 @@ def size_to_content(window, width: int) -> int:
     scale = _window_scaling(window)
     needed = math.ceil(window.winfo_reqheight() / scale)
     room = math.floor(window.winfo_screenheight() / scale) - SCREEN_ROOM_PX
-    height = max(1, min(needed, room))
+    height = max(1, min(max(needed, min_height), room))
+    if widen:
+        wanted = math.ceil(window.winfo_reqwidth() / scale)
+        screen_width = math.floor(window.winfo_screenwidth() / scale)
+        width = max(width, min(wanted, screen_width))
     center_over_parent(window, width, height)
     return height
 

@@ -21,6 +21,17 @@ from tk_helpers import settle
 SCALES = [1.0, 1.5, 2.0]
 SCALE_IDS = ["100%", "150%", "200%"]
 
+# The screen's real height, taken before any test swaps the method out. Windows
+# does not make a window taller than the screen, so a test that reads back the
+# height of a window on screen can only do that when the window fits.
+_REAL_SCREEN_HEIGHT = tkinter.Misc.winfo_screenheight
+_REAL_SCREEN_WIDTH = tkinter.Misc.winfo_screenwidth
+
+
+def _skip_if_taller_than_the_screen(window):
+    if window.winfo_reqheight() > _REAL_SCREEN_HEIGHT(window):
+        pytest.skip("the screen is too short to show this window at this scale")
+
 
 @pytest.fixture
 def owner(root, wait_until_shown):
@@ -120,6 +131,111 @@ def test_it_is_never_less_than_a_pixel_tall(owner, monkeypatch):
     try:
         monkeypatch.setattr(tkinter.Misc, "winfo_screenheight", lambda self: 50)
         assert size_to_content(window, 320) == 1
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
+def test_a_minimum_height_keeps_a_small_popup_from_shrinking(owner, scaling, scale):
+    scaling(scale)
+    window, close = _build_popup(owner, 2)
+    try:
+        height = size_to_content(window, 320, min_height=250)
+        settle(window, 100)
+        assert height == 250
+        assert window.winfo_reqheight() < round(250 * _window_scale(window)), "the minimum is what sets the height"
+        if round(250 * _window_scale(window)) > _REAL_SCREEN_HEIGHT(window):
+            pytest.skip("the screen is too short to show this window at this scale")
+        assert window.winfo_height() == round(250 * _window_scale(window))
+        assert _inside(window, close)
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
+def test_a_minimum_height_gives_way_to_taller_content(owner, scaling, scale):
+    scaling(scale)
+    window, close = _build_popup(owner, 6)
+    try:
+        height = size_to_content(window, 320, min_height=100)
+        settle(window, 100)
+        assert height > 100
+        _skip_if_taller_than_the_screen(window)
+        assert 0 <= window.winfo_height() - window.winfo_reqheight() <= math.ceil(_window_scale(window)) + 1
+        assert _inside(window, close)
+    finally:
+        window.destroy()
+
+
+def test_a_minimum_height_gives_way_to_a_short_screen(owner, monkeypatch):
+    """A screen with less room than the minimum wins: the popup is never taller
+    than the screen allows."""
+    window, _ = _build_popup(owner, 3)
+    try:
+        monkeypatch.setattr(tkinter.Misc, "winfo_screenheight", lambda self: round(300 * _window_scale(self)))
+        assert size_to_content(window, 320, min_height=400) == 300 - SCREEN_ROOM_PX
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
+def test_a_popup_with_a_line_wider_than_it_grows_when_asked_to(owner, scaling, scale):
+    scaling(scale)
+    window, _ = _build_popup(owner, 2)
+    try:
+        ctk.CTkLabel(window, text="A line that does not wrap " * 3).pack()
+        window.update_idletasks()
+        factor = _window_scale(window)
+        assert window.winfo_reqwidth() > round(320 * factor), "the line really is wider than 320"
+        size_to_content(window, 320, widen=True)
+        settle(window, 100)
+        if window.winfo_reqwidth() > _REAL_SCREEN_WIDTH(window):
+            pytest.skip("the screen is too narrow to show this window at this scale")
+        assert window.winfo_width() >= window.winfo_reqwidth()
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
+def test_growing_the_width_stops_at_the_width_of_the_screen(owner, scaling, monkeypatch, scale):
+    """A line wider than the screen does not make a window wider than it."""
+    scaling(scale)
+    window, _ = _build_popup(owner, 2)
+    try:
+        ctk.CTkLabel(window, text="A line that does not wrap " * 12).pack()
+        factor = _window_scale(window)
+        monkeypatch.setattr(tkinter.Misc, "winfo_screenwidth", lambda self: round(350 * _window_scale(self)))
+        size_to_content(window, 320, widen=True)
+        settle(window, 100)
+        if round(350 * factor) > _REAL_SCREEN_WIDTH(window):
+            pytest.skip("the screen is too narrow to show this window at this scale")
+        assert window.winfo_width() == round(350 * factor)
+        assert window.winfo_reqwidth() > window.winfo_width(), "the line really is wider than the screen"
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
+def test_the_width_stays_as_given_unless_asked_to_grow(owner, scaling, scale):
+    scaling(scale)
+    window, _ = _build_popup(owner, 2)
+    try:
+        ctk.CTkLabel(window, text="A line that does not wrap " * 3).pack()
+        size_to_content(window, 320)
+        settle(window, 100)
+        assert window.winfo_width() == round(320 * _window_scale(window))
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
+def test_growing_the_width_leaves_a_narrow_popup_as_wide_as_given(owner, scaling, scale):
+    scaling(scale)
+    window, _ = _build_popup(owner, 2)
+    try:
+        size_to_content(window, 320, widen=True)
+        settle(window, 100)
+        assert window.winfo_width() == round(320 * _window_scale(window))
     finally:
         window.destroy()
 

@@ -9,7 +9,7 @@ from core.colors import blend_colors
 from gui.components.dialog_keys import bind_dialog_keys
 from gui.theme import (
     HEARTH_PAPER, COCOA_INK, DUSK_BLUE, EMBER_GLOW, EMBER_GLOW_HOVER,
-    FONT_HEADING, FONT_BODY, apply_app_icon, center_over_parent,
+    FONT_HEADING, FONT_BODY, apply_app_icon, size_to_content,
 )
 # The same file apply_app_icon() uses for the window icon. It is a private name
 # in gui/theme.py, but repeating the path logic here would mean two places to
@@ -37,9 +37,17 @@ class AboutDialog(ctk.CTkToplevel):
     was closed by the button or by the window's own close control (both go
     through the same handler, as in MessageDialog). The Settings window needs
     it: it holds the input grab, and destroying a popup opened from it does
-    not hand the grab back, so it uses this to take it again."""
+    not hand the grab back, so it uses this to take it again.
+
+    The size comes from the content, never less than the 460 x 262 it always
+    had. With the OpenDyslexic font the text is taller and wider than that, and
+    the Close button and the end of the project link were cut off, so the window
+    grows to fit both ways. Close is packed first, at the bottom, so on a screen
+    too short for everything it stays."""
 
     ICON_SIZE = 96
+    WIDTH = 460
+    MIN_HEIGHT = 262
 
     def __init__(self, master, on_close=None):
         super().__init__(master)
@@ -51,9 +59,6 @@ class AboutDialog(ctk.CTkToplevel):
 
         self.title("About")
         apply_app_icon(self)
-        # Tall enough for the privacy link under the project link, with the
-        # same bit of room to spare at the bottom the dialog had before it.
-        center_over_parent(self, 460, 262)
         self.resizable(False, False)
         self.configure(fg_color=HEARTH_PAPER)
         self.on_close = on_close
@@ -71,6 +76,14 @@ class AboutDialog(ctk.CTkToplevel):
         # the light and the dark theme.
         self._muted_color = blend_colors(COCOA_INK, HEARTH_PAPER, 0.30)
         self._link_color = blend_colors(DUSK_BLUE, COCOA_INK, 0.25)
+
+        # Close goes in before the content, at the bottom, so it is the last
+        # thing to lose room (see the class docstring).
+        ctk.CTkButton(
+            self, text="Close", width=90, corner_radius=10,
+            fg_color=EMBER_GLOW, hover_color=EMBER_GLOW_HOVER, text_color=COCOA_INK,
+            font=button_font, command=self._handle_dismiss,
+        ).pack(side="bottom", pady=(0, 20))
 
         content = ctk.CTkFrame(self, fg_color="transparent")
         content.pack(fill="both", expand=True, padx=25, pady=(25, 10))
@@ -121,15 +134,11 @@ class AboutDialog(ctk.CTkToplevel):
         self._privacy_link.bind("<Enter>", self._show_privacy_link_hovered)
         self._privacy_link.bind("<Leave>", self._show_privacy_link_resting)
 
-        ctk.CTkButton(
-            self, text="Close", width=90, corner_radius=10,
-            fg_color=EMBER_GLOW, hover_color=EMBER_GLOW_HOVER, text_color=COCOA_INK,
-            font=button_font, command=self._handle_dismiss,
-        ).pack(pady=(0, 20))
-
         # Esc does what Close does, on_close included, so Settings still gets
         # its input grab back.
         bind_dialog_keys(self, on_escape=self._handle_dismiss)
+
+        size_to_content(self, self.WIDTH, min_height=self.MIN_HEIGHT, widen=True)
 
         self.lift()
         self.transient(master)

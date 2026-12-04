@@ -1,6 +1,6 @@
 import customtkinter as ctk
 from gui.components.dialog_keys import bind_dialog_keys
-from gui.theme import HEARTH_PAPER, COCOA_INK, EMBER_GLOW, EMBER_GLOW_HOVER, DUSK_BLUE, DUSK_BLUE_HOVER, FONT_BODY, apply_app_icon, center_over_parent
+from gui.theme import HEARTH_PAPER, COCOA_INK, EMBER_GLOW, EMBER_GLOW_HOVER, DUSK_BLUE, DUSK_BLUE_HOVER, FONT_BODY, apply_app_icon, size_to_content
 
 
 class ImportConfirmDialog(ctk.CTkToplevel):
@@ -21,7 +21,17 @@ class ImportConfirmDialog(ctk.CTkToplevel):
 
     There's no separate on_cancel callback: Cancel is a plain
     self.destroy(), the same as every other dialog's Cancel button (see
-    delete_transcript_dialog.py)."""
+    delete_transcript_dialog.py).
+
+    The height comes from the content, never less than the 280 it always had.
+    The message is long, and with the OpenDyslexic font it takes a lot more
+    lines, which used to push the three buttons out of the window with no way
+    to reach them but Esc. The buttons are packed first, at the bottom, so on
+    a screen too short for everything it is the end of the message that gets
+    cut and not the buttons."""
+
+    WIDTH = 420
+    MIN_HEIGHT = 280
 
     def __init__(self, master, on_replace, on_expand):
         super().__init__(master)
@@ -30,7 +40,6 @@ class ImportConfirmDialog(ctk.CTkToplevel):
 
         self.title("Import data")
         apply_app_icon(self)
-        center_over_parent(self, 420, 280)
         self.resizable(False, False)
         self.configure(fg_color=HEARTH_PAPER)
         self.on_replace = on_replace
@@ -38,6 +47,11 @@ class ImportConfirmDialog(ctk.CTkToplevel):
 
         message_font = ctk.CTkFont(family=FONT_BODY, size=13)
         button_font = ctk.CTkFont(family=FONT_BODY, size=13)
+
+        # The buttons go in before the message, at the bottom, so they are the
+        # last thing to lose room (see the class docstring).
+        button_row = ctk.CTkFrame(self, fg_color="transparent")
+        button_row.pack(side="bottom", fill="x", padx=20, pady=(0, 20))
 
         ctk.CTkLabel(
             self,
@@ -53,9 +67,6 @@ class ImportConfirmDialog(ctk.CTkToplevel):
             text_color=COCOA_INK, font=message_font,
             wraplength=370, justify="left",
         ).pack(padx=20, pady=(20, 15))
-
-        button_row = ctk.CTkFrame(self, fg_color="transparent")
-        button_row.pack(fill="x", padx=20, pady=(0, 20))
 
         ctk.CTkButton(
             button_row, text="Cancel", width=90, corner_radius=10,
@@ -76,6 +87,8 @@ class ImportConfirmDialog(ctk.CTkToplevel):
         # Esc cancels. There is no Enter: Replace and Expand both change your
         # data and close the app, so neither is picked by a key.
         bind_dialog_keys(self, on_escape=self.destroy)
+
+        size_to_content(self, self.WIDTH, min_height=self.MIN_HEIGHT)
 
         self.lift()
         self.transient(master)

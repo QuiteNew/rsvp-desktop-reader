@@ -1,7 +1,7 @@
 import time
 
 import customtkinter as ctk
-from gui.theme import HEARTH_PAPER, COCOA_INK, FONT_BODY, apply_app_icon, center_over_parent
+from gui.theme import HEARTH_PAPER, COCOA_INK, FONT_BODY, apply_app_icon, size_to_content
 
 
 class ImportingDialog(ctk.CTkToplevel):
@@ -36,7 +36,14 @@ class ImportingDialog(ctk.CTkToplevel):
     one is built specifically to be on screen before a blocking call, so
     if the reveal were merely scheduled 80ms out instead of forced to
     happen now, that scheduled callback would never actually run until
-    after import_file() already returned, defeating the entire point."""
+    after import_file() already returned, defeating the entire point.
+
+    The size comes from the text, never less than the 340 x 150 it always had.
+    With the OpenDyslexic font the note takes more lines than that, and the end
+    of it was cut off."""
+
+    WIDTH = 340
+    MIN_HEIGHT = 150
 
     def __init__(self, master, filename: str):
         super().__init__(master)
@@ -44,7 +51,6 @@ class ImportingDialog(ctk.CTkToplevel):
 
         self.title("Importing")
         apply_app_icon(self)
-        center_over_parent(self, 340, 150)
         self.resizable(False, False)
         self.configure(fg_color=HEARTH_PAPER)
 
@@ -59,6 +65,8 @@ class ImportingDialog(ctk.CTkToplevel):
             text_color=COCOA_INK, font=message_font,
             wraplength=300, justify="left",
         ).pack(expand=True, padx=20, pady=20)
+
+        size_to_content(self, self.WIDTH, min_height=self.MIN_HEIGHT)
 
         self.lift()
         self.transient(master)
