@@ -49,6 +49,13 @@ COLOUR_ROW_NAMES = ("Font colour", "Highlight colour", "Background colour", "Mar
 # than the name once the display scale has rounded the two.
 COLOUR_ROW_EXTRA_PX = 4
 
+# The names in front of the four boxes in the Layout tab. They get a label
+# column as wide as the longest of them (see _number_row()), so the boxes start
+# at the same place. With a font that has wider letters, such as OpenDyslexic,
+# the longest name is wider than the fixed width the column once had, and its
+# box sat to the right of the others.
+LAYOUT_ROW_NAMES = ("Window width", "Window height", "Sidebar width", "Bottom band height")
+
 # The note at the top of the Defaults tab. Only the first five settings there
 # are what new transcripts start with; everything else applies straight away.
 DEFAULTS_NOTE = (
@@ -196,6 +203,7 @@ class SettingsWindow(ctk.CTkToplevel):
         self._reopen_last_transcript_at_start = reopen_last_transcript  # read by _build_defaults_tab()
 
         self.label_font = ctk.CTkFont(family=FONT_BODY, size=13)
+        self._name_column_widths: dict = {}
         self.small_font = ctk.CTkFont(family=FONT_BODY, size=11)
         self.button_font = ctk.CTkFont(family=FONT_BODY, size=13)
 
@@ -1016,17 +1024,38 @@ class SettingsWindow(ctk.CTkToplevel):
         row.pack(fill="x", pady=(20, 0))
         self._styled_button(row, "Reset to Original Defaults", command, width=200).pack(anchor="w")
 
-    def _colour_name_width(self) -> int:
+    def _colour_name_width(self, master) -> int:
         """How wide the column of colour names is, in the app's own pixels: the
         longest name in the font in use. A font with wider letters, like
         OpenDyslexic, makes the column wider, and the swatches follow."""
-        return max(self.label_font.measure(name) for name in COLOUR_ROW_NAMES) + COLOUR_ROW_EXTRA_PX
+        return self._name_column_width(master, COLOUR_ROW_NAMES)
+
+    def _layout_name_width(self, master) -> int:
+        """The same for the names in the Layout tab."""
+        return self._name_column_width(master, LAYOUT_ROW_NAMES)
+
+    def _name_column_width(self, master, names) -> int:
+        """The longest of the names in the font in use, plus a little room. Each
+        name is asked of a label made like the real ones, which is never put on
+        screen, because that is how wide the real label turns out to be. The
+        font's own measure of a text comes out a few pixels short of it. It is
+        worked out once for each set of names, since every row asks the same."""
+        if names not in self._name_column_widths:
+            widest = 0
+            for name in names:
+                probe = PlainLabel(master, text=name, font=self.label_font, height=0)
+                try:
+                    widest = max(widest, probe.text_width())
+                finally:
+                    probe.destroy()
+            self._name_column_widths[names] = widest + COLOUR_ROW_EXTRA_PX
+        return self._name_column_widths[names]
 
     def _color_row(self, tab, label, color, command) -> ctk.CTkButton:
         row = ctk.CTkFrame(tab, fg_color="transparent")
         row.pack(fill="x", pady=6)
         PlainLabel(
-            row, text=label, width=self._colour_name_width(), anchor="w",
+            row, text=label, width=self._colour_name_width(row), anchor="w",
             text_color=COCOA_INK, font=self.label_font,
         ).pack(side="left")
         swatch = ctk.CTkButton(
@@ -1156,7 +1185,10 @@ class SettingsWindow(ctk.CTkToplevel):
     def _number_row(self, tab, label, value) -> ctk.CTkEntry:
         row = ctk.CTkFrame(tab, fg_color="transparent")
         row.pack(fill="x", pady=4)
-        PlainLabel(row, text=label, width=140, anchor="w", text_color=COCOA_INK, font=self.label_font).pack(side="left")
+        PlainLabel(
+            row, text=label, width=self._layout_name_width(row), anchor="w",
+            text_color=COCOA_INK, font=self.label_font,
+        ).pack(side="left")
         entry = self._styled_entry(row)
         entry.insert(0, str(value))
         entry.pack(side="left", fill="x", expand=True)

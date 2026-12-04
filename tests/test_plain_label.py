@@ -257,6 +257,56 @@ def test_a_wrap_that_gets_wider_makes_the_label_shorter_again(root):
         label.destroy()
 
 
+# ---- how wide its text is ----
+
+def test_the_width_of_its_text_is_what_the_label_asks_for_without_a_minimum(root):
+    snug = make(root, text="Bottom band height")
+    padded = make(root, text="Bottom band height", width=400)
+    try:
+        assert padded.text_width() == snug.text_width()
+        assert scaled(snug, snug.text_width()) >= snug.winfo_reqwidth()
+        assert snug.text_width() > 0
+    finally:
+        snug.destroy()
+        padded.destroy()
+
+
+def test_asking_for_the_width_of_its_text_leaves_the_label_as_it_was(root):
+    label = make(root, text="Speed", width=90)
+    try:
+        before = label.winfo_reqwidth()
+        label.text_width()
+        assert label.winfo_reqwidth() == before
+        assert label.cget("width") == 90
+    finally:
+        label.destroy()
+
+
+def test_a_longer_text_is_wider(root):
+    short = make(root, text="Speed")
+    long = make(root, text="Speed of the words")
+    try:
+        assert long.text_width() > short.text_width()
+    finally:
+        short.destroy()
+        long.destroy()
+
+
+@pytest.mark.parametrize("factor", [1.0, 1.5, 2.0])
+def test_the_width_of_its_text_is_in_the_apps_own_pixels_at_any_scale(root, scaling, factor):
+    """A label of that width in the app's pixels is just wide enough for its
+    text once the scale has been applied, which is what a column of them needs."""
+    scaling(factor)
+    label = make(root, text="Bottom band height")
+    sized = make(root, text="Bottom band height", width=label.text_width())
+    try:
+        assert sized.winfo_reqwidth() >= label.winfo_reqwidth()
+        assert sized.winfo_reqwidth() <= label.winfo_reqwidth() + factor + 1
+    finally:
+        label.destroy()
+        sized.destroy()
+
+
 # ---- scaling ----
 
 @pytest.mark.parametrize("factor", [1.5, 2.0])

@@ -1,3 +1,4 @@
+import math
 import tkinter
 
 import customtkinter as ctk
@@ -126,6 +127,18 @@ class PlainLabel(tkinter.Label, CTkScalingBaseClass):
         if attribute_name == "height":
             return self._desired_height
         return tkinter.Label.cget(self, attribute_name)
+
+    def text_width(self) -> int:
+        """The width its text alone asks for, in the app's own pixels, whatever
+        minimum width it was given. A column of labels can be sized to the
+        longest of its texts by asking each one this. It is the label's own
+        answer, so unlike the font's measure of the text it never comes out a
+        few pixels short: a Tk label asks for a little more than the font
+        measures, about 3 pixels with the usual font and more with OpenDyslexic."""
+        tkinter.Label.configure(self, width=0)
+        asked = self.winfo_reqwidth()
+        self._fit_size()
+        return math.ceil(self._reverse_widget_scaling(float(asked)))
 
     def pack(self, **kwargs):
         """Pack the label with its padding multiplied by the scale. The call is
