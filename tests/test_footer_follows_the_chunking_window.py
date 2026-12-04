@@ -11,6 +11,13 @@ person who had just turned grouping on in the window found it turned off again.
 Everything here goes through the real windows: Settings is opened, Configure
 chunking is clicked, the window's controls are clicked and Apply is pressed.
 Both windows are closed before the footer is used, the way a person would.
+
+The Chunking window is cut off at the bottom when the screen has too little
+room for all of it, and the controls that are cut off cannot be clicked. That
+has its own tests. These ones are about the footer, so they must not depend on
+how big the screen they run on is: on a screen that is short for its scaling
+(1440 x 810 at 200%, for one) the Words per group slider was cut off and the
+click on it landed at the far left, which read "2 words" whatever the test set.
 """
 import customtkinter as ctk
 import pytest
@@ -20,6 +27,14 @@ from gui.components.chunking_settings_window import TARGET_CURRENT, TARGET_DEFAU
 from tk_helpers import all_widgets, click_button, settle
 
 WORDS = " ".join(f"w{number}" for number in range(120))
+
+
+@pytest.fixture(autouse=True)
+def tall_screen(monkeypatch):
+    """The Chunking window gets all the height its content asks for, whatever the
+    screen the tests run on. Only that window is told the screen is tall; the
+    main window and everything else see the real one."""
+    monkeypatch.setattr(ChunkingSettingsWindow, "winfo_screenheight", lambda self: 100000)
 
 
 @pytest.fixture
@@ -69,6 +84,7 @@ def _apply_in_the_chunking_window(app, target, enabled, size):
         window.group_switch._canvas.event_generate("<Button-1>", x=5, y=5)
     low, high = CHUNK_SIZE_RANGE
     slider = window.size_slider
+    assert slider.winfo_ismapped(), "the slider is cut off, so it cannot be clicked"
     width = slider._canvas.winfo_width()
     slider._canvas.event_generate("<Button-1>", x=min(width - 1, round((size - low) / (high - low) * width)), y=5)
     settle(window, 60)
@@ -142,3 +158,4 @@ def test_applying_to_new_transcripts_leaves_the_footer_alone(open_book):
     assert (app.settings_store.default_chunking_enabled, app.settings_store.default_chunk_size) == (True, 5)
     assert (transcript.chunking_enabled, transcript.chunk_size) == (False, 2)
     assert _footer(app) == (False, 2)
+    

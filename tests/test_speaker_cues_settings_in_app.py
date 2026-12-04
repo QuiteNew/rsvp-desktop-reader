@@ -8,7 +8,14 @@ and what the readers do with the settings in test_speaker_cues_wiring.py.
 
 TEXT's words, by number: Ann:(0) hi there Bob:(3) hello you Cat:(6) just once
 Ann:(9) and so Bob:(12) we go. Auto switches Ann and Bob on; Cat starts only
-one line."""
+one line.
+
+The window is cut off at the bottom when the screen has too little room for all
+of it, and a control that is cut off cannot be clicked. That has its own tests.
+These ones are about what Apply does, so they must not depend on how big the
+screen they run on is: on a screen that is short for its scaling (1440 x 810 at
+200%, for one) the Back to automatic button was cut off and clicking it did
+nothing."""
 
 import customtkinter as ctk
 import pytest
@@ -20,6 +27,14 @@ from tk_helpers import all_widgets, click_button, settle
 
 TEXT = "Ann: hi there\nBob: hello you\nCat: just once\nAnn: and so\nBob: we go"
 AUTO_STARTS = (0, 3, 9, 12)
+
+
+@pytest.fixture(autouse=True)
+def tall_screen(monkeypatch):
+    """The Speaker cues window gets all the height its content asks for, whatever
+    the screen the tests run on. Only that window is told the screen is tall; the
+    main window and everything else see the real one."""
+    monkeypatch.setattr(SpeakerCuesWindow, "winfo_screenheight", lambda self: 100000)
 
 
 @pytest.fixture
@@ -62,6 +77,7 @@ def _open_the_window(app):
     click_button(_button(settings, "Configure speaker cues\u2026"))
     settle(app, 300)
     (window,) = [w for w in settings.winfo_children() if isinstance(w, SpeakerCuesWindow)]
+    assert window.winfo_height() >= window.winfo_reqheight(), "the window is cut off, so its controls cannot be clicked"
     return settings, window
 
 
