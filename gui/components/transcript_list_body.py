@@ -1,5 +1,4 @@
 import tkinter as tk
-import tkinter.font as tkfont
 
 import customtkinter as ctk
 from core.colors import blend_colors
@@ -340,17 +339,31 @@ class TranscriptListBody(ctk.CTkFrame):
         "…"-truncated version sized to actually fit.
 
         Tkinter has no built-in ellipsis truncation (unlike native OS
-        controls), so this measures the real pixel width of the label's
-        font against the label's own current on-screen width and
-        rebuilds the text to fit. It's bound to <Configure> rather than
-        computed once because the sidebar is user-resizable (see
-        gui/app.py's sidebar drag handlers): a character-count cutoff
-        chosen for today's width would be wrong, either still
-        overflowing or needlessly aggressive, the moment the sidebar is
-        dragged to a different width.
+        controls), so this asks how much room a text needs and rebuilds
+        the text to fit the label's own current on-screen width. It's
+        bound to <Configure> rather than computed once because the
+        sidebar is user-resizable (see gui/app.py's sidebar drag
+        handlers): a character-count cutoff chosen for today's width
+        would be wrong, either still overflowing or needlessly
+        aggressive, the moment the sidebar is dragged to a different
+        width.
 
-        Reads the font straight off the label's own internal
-        tkinter.Label (label._label) rather than rebuilding it from the
+        The room a text needs is asked of a Tk label, not worked out from
+        the font. It used to be the font's own measure of the text, but a
+        Tk label asks for a few pixels more than that (about 3 with the
+        usual font, 5 to 7 with the OpenDyslexic font), so a title that
+        "just fit" was left whole and its last character was cut in half
+        with no "...". At 200% the measure also came out some pixels more
+        than the label asks for, which cut titles shorter than they had to
+        be. A label of the same kind as the one inside the CTkLabel,
+        given the same font and never put on screen, answers with exactly
+        what the real one would ask for, so the two cannot disagree. It is
+        made the first time it is needed, as a child of the label so that
+        it goes when the row does, and given the label's current font each
+        time, since a font can change size (at another display scale, say).
+
+        The font is read straight off the label's own internal
+        tkinter.Label (label._label) rather than rebuilt from the
         family/size passed into CTkFont: CustomTkinter applies its own
         DPI/widget-scaling on top of that font before it's actually
         drawn (see _apply_font_scaling in customtkinter's ctk_label.py),
@@ -365,8 +378,10 @@ class TranscriptListBody(ctk.CTkFrame):
         CTkOptionMenu's internals; verified against
         customtkinter==6.0.0 (pinned in requirements.txt)."""
         ellipsis = "…"
+        asker = None
 
         def apply_truncation(event=None) -> None:
+            nonlocal asker
             if not label.winfo_exists():
                 # A re-render can destroy this row's label before the
                 # scheduled after(10) or a late <Configure> fires; without
@@ -375,14 +390,36 @@ class TranscriptListBody(ctk.CTkFrame):
             available_px = label.winfo_width()
             if available_px <= 1:
                 return  # not laid out yet; a later <Configure> will fire once it is
-            tk_font = tkfont.Font(font=label._label.cget("font"))
-            if tk_font.measure(full_text) <= available_px:
+            if asker is None:
+                # Set up like CustomTkinter's own inner label: no padding,
+                # border or highlight, so what it asks for is only the text.
+                asker = tk.Label(label, padx=0, pady=0, borderwidth=0, highlightthickness=0)
+            asker.configure(font=label._label.cget("font"))
+
+            def needs(text: str) -> int:
+                asker.configure(text=text)
+                return asker.winfo_reqwidth()
+
+            if needs(full_text) <= available_px:
                 truncated = full_text
             else:
-                truncated = full_text
-                while truncated and tk_font.measure(truncated + ellipsis) > available_px:
-                    truncated = truncated[:-1]
-                truncated = (truncated + ellipsis) if truncated else ellipsis
+                # Find how much of the start of the title fits with the
+                # ellipsis after it. "fits" is known to fit (0 meaning the
+                # ellipsis alone, which is shown even when there is no room
+                # for it), "too_long" is known not to.
+                fits, too_long = 0, len(full_text)
+                while too_long - fits > 1:
+                    middle = (fits + too_long) // 2
+                    if needs(full_text[:middle] + ellipsis) <= available_px:
+                        fits = middle
+                    else:
+                        too_long = middle
+                # Two neighbouring letters can differ by a pixel in how they
+                # sit together, so the sizes don't grow perfectly evenly. Step
+                # back until it really fits.
+                while fits and needs(full_text[:fits] + ellipsis) > available_px:
+                    fits -= 1
+                truncated = full_text[:fits] + ellipsis
             if label.cget("text") != truncated:
                 label.configure(text=truncated)
 

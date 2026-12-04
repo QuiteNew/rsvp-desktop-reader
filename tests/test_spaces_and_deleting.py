@@ -20,7 +20,6 @@ cut short with "...", and the X lights up while the pointer is over the row."""
 
 import json
 import tkinter
-from tkinter import font as tkfont
 
 import customtkinter as ctk
 import pytest
@@ -682,13 +681,25 @@ def test_a_space_with_transcripts_in_it_cant_be_deleted_and_the_message_says_why
 
 def assert_cut_where_the_row_runs_out(label, title):
     """What the label shows is the start of the title and "…", it fits the
-    label, and one more letter of the title would not."""
+    label, and one more letter of the title would not. What a text needs is
+    asked of a plain Tk label with the same font, because that is what the
+    real label asks for. The font's own measure comes out a few pixels short of
+    it, which is how a title once got its last letter cut in half."""
     shown = label.cget("text")
     width = label.winfo_width()
-    font = tkfont.Font(font=label._label.cget("font"))
-    assert shown.endswith("…") and title.startswith(shown[:-1])
-    assert font.measure(shown) <= width
-    assert font.measure(title[:len(shown)] + "…") > width, "there was room for more"
+    asker = tkinter.Label(label, font=label._label.cget("font"), padx=0, pady=0,
+                          borderwidth=0, highlightthickness=0)
+
+    def needs(text):
+        asker.configure(text=text)
+        return asker.winfo_reqwidth()
+
+    try:
+        assert shown.endswith("…") and title.startswith(shown[:-1])
+        assert needs(shown) <= width
+        assert needs(title[:len(shown)] + "…") > width, "there was room for more"
+    finally:
+        asker.destroy()
 
 
 def test_a_title_too_long_for_the_row_is_cut_short_with_dots_and_the_x_stays(tmp_path, open_real_app):
