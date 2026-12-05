@@ -1,5 +1,6 @@
 import customtkinter as ctk
 from gui.components.dialog_keys import bind_dialog_keys
+from gui.components.fitted_text import FittedText
 from gui.theme import HEARTH_PAPER, COCOA_INK, WARM_TAUPE, WARM_LINE, FONT_HEADING, FONT_BODY, apply_app_icon, center_over_parent
 
 
@@ -45,13 +46,18 @@ class MoveTranscriptDialog(ctk.CTkToplevel):
         # bug is avoided just as well with the `s=space_name` default-arg
         # capture below, without the extra indirection of a separate
         # method.
+        #
+        # A long space name is cut down with "…" to the width of the list, the
+        # same as in SpaceSelectionDialog, since this window has a fixed width.
         for space_name in other_spaces:
-            ctk.CTkButton(
+            button = ctk.CTkButton(
                 list_frame, text=space_name, anchor="w",
                 fg_color="transparent", hover_color=WARM_TAUPE,
                 text_color=WARM_LINE, font=row_font,
                 command=lambda s=space_name: self._handle_select(s),
-            ).pack(fill="x", pady=3, padx=2)
+            )
+            button.pack(fill="x", pady=3, padx=2)
+            FittedText(button, space_name)
 
         # Esc closes without moving. There is no Enter, because nothing is
         # picked until a space is clicked.

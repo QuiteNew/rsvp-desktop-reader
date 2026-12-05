@@ -1,5 +1,6 @@
 import customtkinter as ctk
 from gui.components.dialog_keys import bind_dialog_keys
+from gui.components.fitted_text import FittedText
 from gui.theme import HEARTH_PAPER, COCOA_INK, WARM_TAUPE, WARM_LINE, FONT_HEADING, FONT_BODY, apply_app_icon, center_over_parent
 
 class SpaceSelectionDialog(ctk.CTkToplevel):
@@ -147,6 +148,10 @@ class SpaceSelectionDialog(ctk.CTkToplevel):
                 command=lambda: self._handle_select(space_state["name"]),
             )
         name_widget.pack(side="left", fill="x", expand=True, pady=row_pady, padx=4)
+        # A space name can be any length, and this window has a fixed width,
+        # so a long name is cut down with "…" to the room the row leaves it
+        # (the icons were packed first, so they keep their place).
+        shown_name = FittedText(name_widget, space_name)
 
         # Rename entry, built up front but never packed until
         # start_rename() below. Swaps into name_widget's exact pack slot
@@ -196,7 +201,7 @@ class SpaceSelectionDialog(ctk.CTkToplevel):
                 # that was never actually applied underneath it.
                 if self._handle_rename_requested(space_state["name"], new_name):
                     space_state["name"] = new_name
-                    name_widget.configure(text=new_name)
+                    shown_name.set_text(new_name)
 
         def cancel_rename(event=None):
             if not rename_state["editing"]:
