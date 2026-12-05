@@ -322,7 +322,7 @@ class RSVPApp(ctk.CTk):
         CustomTkinter's CTkEntry/CTkTextbox each wrap a real, plain
         tkinter.Entry/tkinter.Text internally for actual keyboard input,
         the same wrapping pattern already relied on elsewhere in this
-        codebase (see transcript_list_body.py's _bind_truncating_label()
+        codebase (see gui/components/fitted_text.py's text_label_of()
         reading label._label). focus_get() returns that inner widget
         while typing, not the CTk wrapper frame around it, so checking
         its winfo_class() here catches both."""

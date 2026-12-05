@@ -4,6 +4,7 @@ import customtkinter as ctk
 from core.colors import blend_colors
 from core.transcript_sort import DEFAULT_SORT, SORT_ORDERS, known_sort, sort_transcripts
 from gui.components.divider import Divider
+from gui.components.fitted_text import FittedText
 from gui.components.search_box import SearchBox
 from gui.theme import WARM_TAUPE, HEARTH_PAPER, COCOA_INK, WARM_LINE, EMBER_GLOW, EMBER_GLOW_HOVER, FONT_BODY
 
@@ -235,7 +236,10 @@ class TranscriptListBody(ctk.CTkFrame):
             text_color=COCOA_INK, font=title_font, cursor="hand2",
         )
         title_label.pack(side="left", fill="x", expand=True, padx=(12, 4), pady=8)
-        self._bind_truncating_label(title_label, transcript.title)
+        # A long title is cut down with "…" to the room its row leaves it, and
+        # fitted again whenever that changes (the sidebar can be dragged wider
+        # or narrower). The X was packed first, so it always keeps its place.
+        FittedText(title_label, transcript.title)
 
         # Rename entry, built up front but never packed until a
         # double-click on title_label starts an edit (see start_rename()
@@ -325,106 +329,6 @@ class TranscriptListBody(ctk.CTkFrame):
 
         row.bind("<Button-3>", show_context_menu)
         title_label.bind("<Button-3>", show_context_menu)
-
-    @staticmethod
-    def _bind_truncating_label(label: ctk.CTkLabel, full_text: str) -> None:
-        """CTkLabel, like a plain Tk label, never truncates long text on
-        its own: with no wraplength set it just requests whatever width
-        the full string needs. That's what let delete_button get
-        squeezed out of the row entirely for long (e.g. filename-
-        derived) titles, fixed above by reserving delete_button's own
-        space first; once that's fixed, a too-long title instead just
-        renders with its raw end cut off wherever space runs out, which
-        still isn't great, so this replaces that raw cutoff with a
-        "…"-truncated version sized to actually fit.
-
-        Tkinter has no built-in ellipsis truncation (unlike native OS
-        controls), so this asks how much room a text needs and rebuilds
-        the text to fit the label's own current on-screen width. It's
-        bound to <Configure> rather than computed once because the
-        sidebar is user-resizable (see gui/app.py's sidebar drag
-        handlers): a character-count cutoff chosen for today's width
-        would be wrong, either still overflowing or needlessly
-        aggressive, the moment the sidebar is dragged to a different
-        width.
-
-        The room a text needs is asked of a Tk label, not worked out from
-        the font. It used to be the font's own measure of the text, but a
-        Tk label asks for a few pixels more than that (about 3 with the
-        usual font, 5 to 7 with the OpenDyslexic font), so a title that
-        "just fit" was left whole and its last character was cut in half
-        with no "...". At 200% the measure also came out some pixels more
-        than the label asks for, which cut titles shorter than they had to
-        be. A label of the same kind as the one inside the CTkLabel,
-        given the same font and never put on screen, answers with exactly
-        what the real one would ask for, so the two cannot disagree. It is
-        made the first time it is needed, as a child of the label so that
-        it goes when the row does, and given the label's current font each
-        time, since a font can change size (at another display scale, say).
-
-        The font is read straight off the label's own internal
-        tkinter.Label (label._label) rather than rebuilt from the
-        family/size passed into CTkFont: CustomTkinter applies its own
-        DPI/widget-scaling on top of that font before it's actually
-        drawn (see _apply_font_scaling in customtkinter's ctk_label.py),
-        and this guarantees the pixel measurements below match what's
-        really on screen instead of drifting at a non-default scaling
-        setting. This app already has to fight DPI-scaling quirks
-        elsewhere (see gui/theme.py's set_dpi_awareness()/
-        apply_linux_dpi_scaling()), so this doesn't add a second,
-        independent place that can disagree with Windows about scale.
-        _label is private/undocumented, same caveat as
-        AddTranscriptDialog._use_chevron_dropdown_arrow()'s reliance on
-        CTkOptionMenu's internals; verified against
-        customtkinter==6.0.0 (pinned in requirements.txt)."""
-        ellipsis = "…"
-        asker = None
-
-        def apply_truncation(event=None) -> None:
-            nonlocal asker
-            if not label.winfo_exists():
-                # A re-render can destroy this row's label before the
-                # scheduled after(10) or a late <Configure> fires; without
-                # this guard winfo_width() below raises on the dead widget.
-                return
-            available_px = label.winfo_width()
-            if available_px <= 1:
-                return  # not laid out yet; a later <Configure> will fire once it is
-            if asker is None:
-                # Set up like CustomTkinter's own inner label: no padding,
-                # border or highlight, so what it asks for is only the text.
-                asker = tk.Label(label, padx=0, pady=0, borderwidth=0, highlightthickness=0)
-            asker.configure(font=label._label.cget("font"))
-
-            def needs(text: str) -> int:
-                asker.configure(text=text)
-                return asker.winfo_reqwidth()
-
-            if needs(full_text) <= available_px:
-                truncated = full_text
-            else:
-                # Find how much of the start of the title fits with the
-                # ellipsis after it. "fits" is known to fit (0 meaning the
-                # ellipsis alone, which is shown even when there is no room
-                # for it), "too_long" is known not to.
-                fits, too_long = 0, len(full_text)
-                while too_long - fits > 1:
-                    middle = (fits + too_long) // 2
-                    if needs(full_text[:middle] + ellipsis) <= available_px:
-                        fits = middle
-                    else:
-                        too_long = middle
-                # Two neighbouring letters can differ by a pixel in how they
-                # sit together, so the sizes don't grow perfectly evenly. Step
-                # back until it really fits.
-                while fits and needs(full_text[:fits] + ellipsis) > available_px:
-                    fits -= 1
-                truncated = full_text[:fits] + ellipsis
-            if label.cget("text") != truncated:
-                label.configure(text=truncated)
-
-        label.bind("<Configure>", apply_truncation)
-        label.after(10, apply_truncation)
 
     def set_current(self, transcript_id) -> None:
         """Mark the transcript open in the reader, or none when given None.

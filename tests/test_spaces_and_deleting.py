@@ -697,7 +697,12 @@ def assert_cut_where_the_row_runs_out(label, title):
     try:
         assert shown.endswith("…") and title.startswith(shown[:-1])
         assert needs(shown) <= width
-        assert needs(title[:len(shown)] + "…") > width, "there was room for more"
+        # One more letter must not fit. A space left just before the "…" is
+        # dropped, so step over any first.
+        end = len(shown) - 1
+        while title[end:end + 1] == " ":
+            end += 1
+        assert needs(title[:end + 1].rstrip() + "…") > width, "there was room for more"
     finally:
         asker.destroy()
 

@@ -10,7 +10,9 @@ the other way and the measure came out 8 px more than the label asks for, so
 titles were cut shorter than they had to be.
 
 The fix asks a label of the same kind what a text needs, so the answer is the
-one the real label gives. These tests widen and narrow a row one pixel at a time
+one the real label gives. The sidebar now does that through FittedText, the
+helper the header and the space names use too, which also drops a space left
+just before the "…". These tests widen and narrow a row one pixel at a time
 around where a title just fits, and look at the real label each time, at more
 than one display scale and with both fonts.
 """
@@ -19,7 +21,7 @@ import tkinter as tk
 import customtkinter as ctk
 import pytest
 
-from gui.components.transcript_list_body import TranscriptListBody
+from gui.components.fitted_text import FittedText
 from gui.theme import FONT_BODY
 from tk_helpers import settle
 
@@ -46,13 +48,13 @@ def owner(root, wait_until_shown):
 
 def _row(owner, title, family):
     """A row like the sidebar's: a holder of a width set one pixel at a time, and
-    in it a title label that is cut to fit, as _bind_truncating_label does."""
+    in it a title label that is cut to fit, the way the sidebar's rows are."""
     holder = tk.Frame(owner, height=40)
     holder.pack_propagate(False)
     holder.pack(anchor="w")
     label = ctk.CTkLabel(holder, text=title, anchor="w", font=ctk.CTkFont(family=family, size=13))
     label.pack(side="left", fill="x", expand=True)
-    TranscriptListBody._bind_truncating_label(label, title)
+    FittedText(label, title)
     # A plain Tk label with the same font and no padding, to ask what a text
     # needs without going through the code under test.
     asker = tk.Label(owner, font=label._label.cget("font"), padx=0, pady=0, borderwidth=0, highlightthickness=0)
@@ -89,7 +91,12 @@ def test_a_title_is_never_clipped_and_is_cut_only_as_much_as_it_must_be(owner, s
             else:
                 assert shown.endswith(ELLIPSIS) and title.startswith(shown[:-1]), "not cut with an ellipsis: " + where
                 if shown != ELLIPSIS:
-                    longer = title[:len(shown)] + ELLIPSIS
+                    # One more letter of the title must not fit. Spaces left
+                    # just before the "…" are dropped, so step over those first.
+                    end = len(shown) - 1
+                    while title[end:end + 1] == " ":
+                        end += 1
+                    longer = title[:end + 1].rstrip() + ELLIPSIS
                     assert _needs(asker, longer) > width, "cut shorter than it has to be: " + where
     finally:
         asker.destroy()
