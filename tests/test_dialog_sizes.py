@@ -1,5 +1,8 @@
-"""The four small dialogs that used to have a size picked by hand: the import
-confirmation, the "Importing" note, the delete-transcript confirmation and About.
+"""The small dialogs that used to have a size picked by hand: the import
+confirmation, the "Importing" note, the delete-transcript confirmation, About,
+the message popup, the profile confirmation and the delete-space confirmation.
+The last three were found in a later sweep, cut the same way with a long file
+path, profile name or space name.
 
 With the usual font each of them had room to spare, but the wider OpenDyslexic
 font (or a long transcript title) makes the text take more lines and more
@@ -14,7 +17,6 @@ more than one scale, so none of it assumes what the scale does to a size. The
 OpenDyslexic font is asked for by name; where it isn't installed Tk falls back
 to another font, so that pass then proves less but never fails for it."""
 import importlib
-import math
 
 import customtkinter as ctk
 import pytest
@@ -34,6 +36,9 @@ FONTS = ["standard", "dyslexia"]
 
 LONG_TITLE = "A rather long transcript title about reading quickly and remembering it afterwards"
 LONGER_TITLE = (LONG_TITLE + " ") * 3
+LONG_PATH = r"C:\Users\Someone\Documents\RSVP Reader exports\rsvp-reader-export-2026-12-04-195833.json"
+LONG_PROFILE = "Evening reading, big letters W"  # 30 characters, the most a name can have
+LONG_SPACE = "Podcasts, interviews and lectures from the spring term"
 
 
 def _nothing(*arguments):
@@ -62,6 +67,25 @@ DIALOGS = {
         lambda module, owner: module.AboutDialog(owner),
         (460, 262),
     ),
+    "message": (
+        "gui.components.message_dialog",
+        lambda module, owner: module.MessageDialog(owner, "Export complete", f"Your data was exported to:\n\n{LONG_PATH}"),
+        (380, 190),
+    ),
+    "profile confirm": (
+        "gui.components.profile_confirm_dialog",
+        lambda module, owner: module.ProfileConfirmDialog(
+            owner, "Update Profile",
+            f'Replace what "{LONG_PROFILE}" holds with the settings you are using now? The old settings can\'t be brought back.',
+            "Update", _nothing,
+        ),
+        (360, 180),
+    ),
+    "delete space": (
+        "gui.components.delete_space_dialog",
+        lambda module, owner: module.DeleteSpaceDialog(owner, LONG_SPACE, _nothing),
+        (360, 170),
+    ),
 }
 NAMES = list(DIALOGS)
 # The ones with Cancel / Close and the like, which must stay in view.
@@ -70,6 +94,9 @@ BUTTONS = {
     "importing": (),
     "delete transcript": ("Cancel", "Delete"),
     "about": ("Close",),
+    "message": ("OK",),
+    "profile confirm": ("Cancel", "Update"),
+    "delete space": ("Cancel", "Delete"),
 }
 
 
@@ -227,7 +254,7 @@ def test_a_very_long_transcript_title_does_not_push_the_buttons_out(owner, monke
 
 # ---- a short screen ----
 
-@pytest.mark.parametrize("name", ["import confirm", "delete transcript", "about"])
+@pytest.mark.parametrize("name", ["import confirm", "delete transcript", "about", "message", "profile confirm", "delete space"])
 @pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
 def test_on_a_short_screen_the_buttons_stay_and_the_window_stays_on_it(name, owner, monkeypatch, scaling, scale):
     """When the screen cannot hold everything, the window is capped at what the

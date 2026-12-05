@@ -1,7 +1,7 @@
 import customtkinter as ctk
 
 from gui.components.dialog_keys import bind_dialog_keys
-from gui.theme import HEARTH_PAPER, COCOA_INK, EMBER_GLOW, EMBER_GLOW_HOVER, FONT_BODY, apply_app_icon, center_over_parent
+from gui.theme import HEARTH_PAPER, COCOA_INK, EMBER_GLOW, EMBER_GLOW_HOVER, FONT_BODY, apply_app_icon, size_to_content
 
 
 class ProfileConfirmDialog(ctk.CTkToplevel):
@@ -13,7 +13,15 @@ class ProfileConfirmDialog(ctk.CTkToplevel):
 
     on_confirm runs only on the confirm button. on_close, if given, runs once
     after the dialog is gone however it was closed, so the Settings window can
-    take back the input grab (see AboutDialog for the same arrangement)."""
+    take back the input grab (see AboutDialog for the same arrangement).
+
+    The height comes from the message, never less than the 180 it always had.
+    The message names the profile, and with a long name and the wider
+    OpenDyslexic font it took more lines than the fixed height had room for,
+    squeezing the buttons at the bottom."""
+
+    WIDTH = 360
+    MIN_HEIGHT = 180
 
     def __init__(self, master, title, message, confirm_text, on_confirm, destructive=False, on_close=None):
         super().__init__(master)
@@ -24,7 +32,6 @@ class ProfileConfirmDialog(ctk.CTkToplevel):
 
         self.title(title)
         apply_app_icon(self)
-        center_over_parent(self, 360, 180)
         self.resizable(False, False)
         self.configure(fg_color=HEARTH_PAPER)
         self.on_confirm = on_confirm
@@ -36,13 +43,15 @@ class ProfileConfirmDialog(ctk.CTkToplevel):
         message_font = ctk.CTkFont(family=FONT_BODY, size=13)
         button_font = ctk.CTkFont(family=FONT_BODY, size=13)
 
+        # The buttons go in before the message, at the bottom, so they are the
+        # last thing to lose room on a screen too short for everything.
+        button_row = ctk.CTkFrame(self, fg_color="transparent")
+        button_row.pack(side="bottom", fill="x", padx=20, pady=(0, 20))
+
         ctk.CTkLabel(
             self, text=message, text_color=COCOA_INK, font=message_font,
             wraplength=320, justify="left",
         ).pack(padx=20, pady=(25, 20))
-
-        button_row = ctk.CTkFrame(self, fg_color="transparent")
-        button_row.pack(fill="x", padx=20, pady=(0, 20))
 
         ctk.CTkButton(
             button_row, text="Cancel", width=90, corner_radius=10,
@@ -63,6 +72,8 @@ class ProfileConfirmDialog(ctk.CTkToplevel):
         # Esc cancels. There is no Enter: deleting a profile and replacing
         # what one holds can't be undone, so they take a click.
         bind_dialog_keys(self, on_escape=self._handle_cancel)
+
+        size_to_content(self, self.WIDTH, min_height=self.MIN_HEIGHT)
 
         self.lift()
         self.transient(master)

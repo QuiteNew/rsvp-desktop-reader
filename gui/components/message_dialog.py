@@ -1,6 +1,6 @@
 import customtkinter as ctk
 from gui.components.dialog_keys import bind_dialog_keys
-from gui.theme import HEARTH_PAPER, COCOA_INK, EMBER_GLOW, EMBER_GLOW_HOVER, FONT_BODY, apply_app_icon, center_over_parent
+from gui.theme import HEARTH_PAPER, COCOA_INK, EMBER_GLOW, EMBER_GLOW_HOVER, FONT_BODY, apply_app_icon, size_to_content
 
 
 class MessageDialog(ctk.CTkToplevel):
@@ -22,7 +22,14 @@ class MessageDialog(ctk.CTkToplevel):
     import, the change has already happened by the time this dialog
     appears, and the app needs to close right afterward regardless of
     which way the user dismisses the message. There's no "cancel" to go
-    back to at that point, unlike every other dialog in this app."""
+    back to at that point, unlike every other dialog in this app.
+
+    The height comes from the message, never less than the 190 it always had.
+    A message can be anything from one line to a long file path, and with the
+    wider OpenDyslexic font a longer one ran out of the fixed height."""
+
+    WIDTH = 380
+    MIN_HEIGHT = 190
 
     def __init__(self, master, title, message, on_close=None, button_text="OK"):
         super().__init__(master)
@@ -34,7 +41,6 @@ class MessageDialog(ctk.CTkToplevel):
 
         self.title(title)
         apply_app_icon(self)
-        center_over_parent(self, 380, 190)
         self.resizable(False, False)
         self.configure(fg_color=HEARTH_PAPER)
         self.on_close = on_close
@@ -47,19 +53,23 @@ class MessageDialog(ctk.CTkToplevel):
         message_font = ctk.CTkFont(family=FONT_BODY, size=13)
         button_font = ctk.CTkFont(family=FONT_BODY, size=13)
 
+        # The button goes in before the message, at the bottom, so it is the
+        # last thing to lose room on a screen too short for everything.
+        ctk.CTkButton(
+            self, text=button_text, width=90, corner_radius=10,
+            fg_color=EMBER_GLOW, hover_color=EMBER_GLOW_HOVER, text_color=COCOA_INK,
+            font=button_font, command=self._handle_dismiss,
+        ).pack(side="bottom", pady=(0, 20))
+
         ctk.CTkLabel(
             self, text=message, text_color=COCOA_INK, font=message_font,
             wraplength=340, justify="left",
         ).pack(padx=20, pady=(25, 20))
 
-        ctk.CTkButton(
-            self, text=button_text, width=90, corner_radius=10,
-            fg_color=EMBER_GLOW, hover_color=EMBER_GLOW_HOVER, text_color=COCOA_INK,
-            font=button_font, command=self._handle_dismiss,
-        ).pack(pady=(0, 20))
-
         # Both keys do what the one button does, on_close included.
         bind_dialog_keys(self, on_enter=self._handle_dismiss, on_escape=self._handle_dismiss)
+
+        size_to_content(self, self.WIDTH, min_height=self.MIN_HEIGHT)
 
         self.lift()
         self.transient(master)
