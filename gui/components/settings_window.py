@@ -36,9 +36,14 @@ PROFILES_TAB_NAME = "Profiles"
 
 # The smallest the Settings window can be made. The width is what the tab bar
 # needs with the OpenDyslexic font on, whose letters are wider, now that the bar
-# has rounded ends (see _round_the_tab_bar()), plus the margin around it.
+# has rounded ends (see _round_the_tab_bar()), plus the margin around it. The
+# height is what the tallest tab that doesn't scroll needs with that font at
+# this width, with a message on the red line under the tabs (a wrong number in
+# a Layout box puts one there): the Layout tab, whose note wraps to more lines
+# there. At 420 its last row and the Close and Apply buttons had to share 24
+# pixels too few even without a message.
 MIN_WIDTH = 450
-MIN_HEIGHT = 420
+MIN_HEIGHT = 480
 
 # The names in front of the colour swatches in the Defaults tab. They share one
 # column, as wide as the longest of them (see _color_row()), so the swatches
@@ -249,11 +254,17 @@ class SettingsWindow(ctk.CTkToplevel):
 
         # The red line under the tabs. It is only packed while it has something to
         # say (see _show_message), because an empty one still takes a line of
-        # height, and that is room the scrolling lists could use.
-        self.error_label = PlainLabel(self, text="", text_color="#E74C3C", font=self.small_font)
+        # height, and that is room the scrolling lists could use. It wraps, since
+        # a message can name a profile and run past the edge of a narrow window
+        # with the OpenDyslexic font.
+        self.error_label = WrappingLabel(self, text="", text_color="#E74C3C", font=self.small_font)
 
+        # Packed at the bottom, ahead of the tabs in the packing order, so that
+        # when the window is too short for everything the tabs give up the
+        # room and Close and Apply always stay whole. Packed after the tabs, as
+        # it was, the buttons were the ones squeezed.
         button_row = ctk.CTkFrame(self, fg_color="transparent")
-        button_row.pack(fill="x", padx=15, pady=(0, 15))
+        button_row.pack(side="bottom", fill="x", padx=15, pady=(0, 15), before=self.tabview)
         self.button_row = button_row
         ctk.CTkButton(
             button_row, text="Close", width=90, corner_radius=10,
@@ -1169,7 +1180,9 @@ class SettingsWindow(ctk.CTkToplevel):
     # ---- Layout tab ----
 
     def _build_layout_tab(self, tab, window_width, window_height, sidebar_width, bottom_band_height, freeform_resize_enabled) -> None:
-        self.freeform_switch = self._styled_switch(tab, "Free-form resize (drag borders in the main window)")
+        # Just the name: the note under it says how it works, and the longer
+        # text ran past the edge of a narrow window with the OpenDyslexic font.
+        self.freeform_switch = self._styled_switch(tab, "Free-form resize")
         (self.freeform_switch.select() if freeform_resize_enabled else self.freeform_switch.deselect())
         self.freeform_switch.pack(anchor="w", pady=(5, 5))
         WrappingLabel(
@@ -1391,7 +1404,9 @@ class SettingsWindow(ctk.CTkToplevel):
         self.error_label.configure(text=text)
         if text:
             if not self.error_label.winfo_manager():
-                self.error_label.pack(padx=15, pady=(0, 5), anchor="w", before=self.button_row)
+                # Just above the buttons, packed from the bottom like them and
+                # ahead of the tabs, so it is never the one squeezed either.
+                self.error_label.pack(side="bottom", fill="x", padx=15, pady=(0, 5), after=self.button_row)
         elif self.error_label.winfo_manager():
             self.error_label.pack_forget()
 
