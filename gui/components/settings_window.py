@@ -683,10 +683,12 @@ class SettingsWindow(ctk.CTkToplevel):
         self.default_font_size_slider.pack(fill="x", pady=(0, 8))
 
         holder = self._defaults_item(scroll, searchable=False)
-        PlainLabel(
+        # Wraps like the other notes, so the end of it stays in sight with the
+        # wider OpenDyslexic letters or in a narrow window.
+        WrappingLabel(
             holder, text="Changes to the speed, the colours and the word size take effect after clicking Apply.",
             text_color=COCOA_INK, font=self.small_font,
-        ).pack(anchor="w", pady=(0, 20))
+        ).pack(fill="x", pady=(0, 20))
         self._separate(holder)
 
         chunking_description = "Flash several words at once instead of one at a time, so your eyes move less across each flash. Opens a window where you can turn this on for the transcript open now or for new transcripts, pick a fixed number of words or an adaptive width, and set the size."

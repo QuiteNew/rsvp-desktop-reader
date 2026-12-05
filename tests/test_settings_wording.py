@@ -11,6 +11,7 @@ a person reads."""
 
 import pytest
 
+import gui.components.settings_window as settings_module
 from gui.components.wrapping_label import WrappingLabel
 from tk_helpers import all_widgets, settle
 
@@ -68,6 +69,30 @@ def test_that_note_sits_below_the_word_size_slider_it_speaks_for(settings):
     )
     assert note.winfo_rooty() > settings.default_font_size_slider.winfo_rooty()
     assert note.winfo_rooty() > settings.default_wpm_slider.winfo_rooty()
+
+
+@pytest.mark.parametrize("font", [None, "OpenDyslexic 3"], ids=["standard", "dyslexia"])
+def test_that_note_wraps_and_shows_whole_in_the_narrowest_window(tmp_path, open_real_app, monkeypatch, font):
+    """It used to be one line that ran past the window's edge with the wider
+    OpenDyslexic letters, or in a narrow window. The OpenDyslexic font is asked
+    for by name; where it isn't installed Tk falls back to another font, so that
+    pass then proves less but never fails for it."""
+    if font:
+        monkeypatch.setattr(settings_module, "FONT_BODY", font)
+    with open_real_app(tmp_path) as app:
+        app._open_settings_window()
+        settle(app, 300)
+        window = app._settings_window
+        window.geometry("450x420")
+        settle(window, 400)
+        note = next(
+            widget for widget in all_widgets(window)
+            if "take effect after clicking Apply" in _own_text(widget)
+        )
+        assert note.winfo_width() >= note.winfo_reqwidth()
+        assert note.winfo_height() >= note.winfo_reqheight()
+        assert isinstance(note, WrappingLabel)
+        window.destroy()
 
 
 def test_every_grey_note_ends_like_a_sentence(settings):
