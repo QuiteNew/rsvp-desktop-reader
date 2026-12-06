@@ -1,6 +1,12 @@
 # Installation
 
-Requires Python 3.10 or newer.
+This page is for running the app from its source code. If you only want to use
+it, you do not need any of this: install it from the Microsoft Store on Windows,
+or download a build from the
+[Releases page](https://github.com/QuiteNew/rsvp-desktop-reader/releases), which
+needs no Python.
+
+Running from source requires Python 3.10 or newer.
 
 ```bash
 git clone https://github.com/QuiteNew/rsvp-desktop-reader.git

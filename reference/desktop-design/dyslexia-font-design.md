@@ -169,13 +169,14 @@ longer crashes startup. 14 new tests, 12 of which fail on the old code.
 Trade-off: unknown keys are dropped, not preserved. A downgrade followed by an
 upgrade loses the settings only the newer version knew, but nothing else.
 
-## Loose ends (the user's call)
+## Loose ends (both done)
 
-- A damaged (not just unknown-key) data.json is still treated as "no save" and
-  the next save overwrites it. A safer version would back the file up first.
-- A few comments still say "Dyslexia-friendly font" where the UI label is "Use
-  the OpenDyslexic font": core/profiles.py:21, core/font_choice.py:4,
-  gui/theme.py:146, gui/app.py:827, tests/test_font_choice.py:3.
+- A damaged (not just unknown-key) data.json used to be treated as "no save" and
+  the next save overwrote it. Done: the file is now copied aside first and the app
+  says so at launch (`keep_damaged_copy` in core/storage.py, covered by
+  tests/test_damaged_files.py).
+- A few comments said "Dyslexia-friendly font" where the UI label is "Use the
+  OpenDyslexic font". Done: they were reworded, and none is left.
 
 ## Out of scope
 

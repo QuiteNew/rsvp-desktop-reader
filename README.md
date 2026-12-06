@@ -22,37 +22,38 @@ losing comprehension.
 **Documentation:** https://quitenew.github.io/rsvp-desktop-reader/
 
 
-## About
+## Get the app
 
-RSVP Desktop Reader takes raw video transcripts, strips out timestamps, and  flashes them word by word in a fixed spot 
-on screen, with each word's **Optimal Recognition Point** highlighted, the exact letter your eye  naturally lands on to recognize a word in the 
-fastest time. Instead of your eyes  scanning back and forth across a page, the words come to you.
-I built this because I found [this](https://www.instagram.com/reel/DTf6Bh9jSNn/?stkn=ZWdpeHJlb2o1bGp6) reel on instagram 
-and I immediately wanted to recreate it, not using an extension or a web tool, I wanted something local, lightweight, and fully  mine, created in a way that I wanted it to look and function.
+RSVP Reader is free and open source, and it works fully offline: no account, no  ads and no tracking. The app is called 
+[**RSVP Reader**](https://apps.microsoft.com/detail/9N9FZHBCPF0G?hl=en-us&gl=US&ocid=pdpshare) in the Microsoft Store and  in its own window, and this repository holds its source code.
 
-I built this slowly, in small sessions where I could also apply my knowledge of Python that I got from uni, also learn 
-and use libraries such as [CustomTkinter](https://customtkinter.tomschimansky.com/)
+- **Windows: the Microsoft Store.** The easiest way. The Store installs the app, keeps it up to date and puts it in the 
+Start menu like any other app.
 
-Every piece (the reading engine, the GUI, persistence, the  whole layout system) was built one small, testable step at a time, 
-with a real architecture underneath it: a clean split between the pure reading  logic in `core/` and 
-everything GUI-related in `gui/`, so the two never depend on each other.
-<br>
+- **Windows and Linux: GitHub.** Every release on the
+  [Releases page](https://github.com/QuiteNew/rsvp-desktop-reader/releases) has a
+  Windows (.zip) and a Linux (.tar.gz) download, with a `SHA256SUMS.txt` to check
+  them against. The Linux build needs Ubuntu 24.04 or newer, or another
+  distribution with glibc 2.39 or newer.
+- **macOS, or any system with Python: from the source.** The macOS build is not
+  finished yet, so macOS users run the app from the source code. The steps are in
+  [docs/installation.md](docs/installation.md).
 
-For the background, the eye-movement physiology, the Optimal Viewing Position  research behind the highlighted letter, and what the studies actually say about
-reading this way (including where it helps and where it does not), see [The science behind RSVP](docs/technique.md)
-
+How the app treats your data is in the [privacy policy](docs/privacy.md).
 
 ## Contents
 
+- [Get the app](#get-the-app)
 - [Features](#features)
 - [The RSVP Technique](#the-rsvp-technique)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Settings and Configuration](#settings-and-configuration)
+- [Privacy](#privacy)
+- [About the project](#about-the-project)
 - [Project Structure](#project-structure)
 - [Built With](#built-with)
-- [Settings and Configuration](#settings-and-configuration)
 - [Roadmap](#roadmap)
-- [Privacy](#privacy)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
 
@@ -117,6 +118,10 @@ reading this way (including where it helps and where it does not), see [The scie
   native window each, so Windows has far less to repaint when you drag the
   scrollbar, and the mouse wheel over a slider scrolls the page like it does
   everywhere else
+- Long names never break the layout: a Space name, a bookmark or a speaker's name
+  that is too long for its place is cut short with "…" and shown whole again when
+  there is more room, and popups grow to fit their text, with the OpenDyslexic
+  font too
 - A save file that can't be read is copied aside before anything is saved over
   it, and the app tells you at launch
 - Fully offline and self-contained: no browser or internet needed, and the
@@ -140,8 +145,11 @@ word, so your eye never has to search for where to look next.
 
 ## Installation
 
-Please install the app from the releases section, if you want the full manual setup instructions for Windows, macOS, and Linux, 
-including the per-platform Tkinter look at [docs/installation.md](docs/installation.md) or at the project documentation.
+Most people should install the app from the Microsoft Store or from a release on
+GitHub, see [Get the app](#get-the-app). To run it from its source code, or if you
+want the full manual setup instructions for Windows, macOS, and Linux, including
+the per-platform Tkinter, look at [docs/installation.md](docs/installation.md) or
+at the project documentation.
 
 
 ## Usage
@@ -161,6 +169,69 @@ including the per-platform Tkinter look at [docs/installation.md](docs/installat
 <br>
 
 For the full walkthrough, including keyboard shortcuts, see [docs/usage.md](docs/usage.md).
+
+
+## Settings and Configuration
+
+Settings are organized into six tabs:
+
+- **Defaults** - the speed, colours and word size new transcripts start with,
+  and the reader settings that apply to every transcript straight away: guide
+  marks, pacing, skipping, the surrounding-words line, reopening the last
+  transcript at launch, and more. Two buttons here open their own windows:
+  **Configure chunking** and **Configure speaker cues**
+- **Layout** - window size (also remembered, with its place on screen, when you
+  close the app), sidebar width, bottom control-band height, and a free-form
+  drag-to-resize toggle
+- **Storage** - where your transcript data is saved on disk, changeable at
+  any time. Also where you can export everything (transcripts, spaces, and
+  settings) to a file, or import one from another machine, choosing whether
+  to replace what's here or add to it
+- **Appearance** - Light / Dark / System theme and the OpenDyslexic font
+  switch (both take effect on next launch, not live), plus the letter spacing
+  (applies as soon as you press Apply)
+- **Profiles** - save the current reader settings under a name, then apply,
+  update, rename or delete them later. A profile holds the guide marks,
+  pacing, rewind on resume, surrounding words, skipping, the +/- step, the
+  scrubber and paragraph switches, the letter spacing, and the Speed and Word
+  size sliders. Applying one takes effect straight away, and never changes a
+  transcript, your colours, chunking, speaker cues or font (Speed and Word size only set
+  where new transcripts start). Profiles are saved with your settings, so
+  Export and Import carry them along
+- **Stats** - read-only reading totals for each transcript (how many times
+  it's been read, words read, and time spent), updated when a session ends
+  rather than while you're paused
+
+The small round **i** button at the top right of the Settings window opens an
+About dialog with the app's icon, name, version, license, a link to the
+project on GitHub, and a link to the privacy policy.
+
+## Privacy
+
+The app doesn't collect, send or share anything about you. Your transcripts and
+settings stay in plain files on your own computer, and it never goes online by
+itself. The only links out of it are the two in the About dialog, and they open
+in your browser when you click them. The [privacy policy](docs/privacy.md) says
+exactly what the app saves, where it saves it, and how to remove it.
+
+## About the project
+
+RSVP Desktop Reader takes raw video transcripts, strips out timestamps, and  flashes them word by word in a fixed spot 
+on screen, with each word's **Optimal Recognition Point** highlighted, the exact letter your eye  naturally lands on to recognize a word in the 
+fastest time. Instead of your eyes  scanning back and forth across a page, the words come to you.
+I built this because I found [this](https://www.instagram.com/reel/DTf6Bh9jSNn/?stkn=ZWdpeHJlb2o1bGp6) reel on instagram 
+and I immediately wanted to recreate it, not using an extension or a web tool, I wanted something local, lightweight, and fully  mine, created in a way that I wanted it to look and function.
+
+I built this slowly, in small sessions where I could also apply my knowledge of Python that I got from uni, also learn 
+and use libraries such as [CustomTkinter](https://customtkinter.tomschimansky.com/)
+
+Every piece (the reading engine, the GUI, persistence, the  whole layout system) was built one small, testable step at a time, 
+with a real architecture underneath it: a clean split between the pure reading  logic in `core/` and 
+everything GUI-related in `gui/`, so the two never depend on each other.
+<br>
+
+For the background, the eye-movement physiology, the Optimal Viewing Position  research behind the highlighted letter, and what the studies actually say about
+reading this way (including where it helps and where it does not), see [The science behind RSVP](docs/technique.md)
 
 
 ## Project Structure
@@ -198,7 +269,7 @@ rsvp-desktop-reader/
 │   ├── profile_apply.py     # Works out what applying a profile does (clamping, guide mark colour vs. theme)
 │   ├── app_info.py          # The app's name, version, license, project link and privacy policy link, shown in the About dialog
 │   ├── self_check.py        # The checks behind --self-check that need no window: libraries, PDF encryption and the file importers
-│   ├── text_fit.py          # Shortens a line of text with an ellipsis to fit a width (the header's title)
+│   ├── text_fit.py          # Shortens a line of text with an ellipsis to fit a width (titles, names, bookmarks)
 │   ├── reopen.py            # Which transcript to open again at launch
 │   ├── window_placement.py  # Where the main window goes at launch: size, position, maximized
 │   ├── transcript_sort.py   # The sidebar's sort orders and the ids they are saved under
@@ -236,6 +307,7 @@ rsvp-desktop-reader/
 │   ├── test_chunking.py
 │   ├── test_colors.py
 │   ├── test_context_ribbon.py
+│   ├── test_context_ribbon_scaling.py
 │   ├── test_damaged_files.py
 │   ├── test_data_bundle.py
 │   ├── test_default_window_widths.py
@@ -245,9 +317,11 @@ rsvp-desktop-reader/
 │   ├── test_detached_routing.py
 │   ├── test_detached_window_controls.py
 │   ├── test_dialog_keys.py
+│   ├── test_dialog_sizes.py
 │   ├── test_edge_cases.py
 │   ├── test_export_import_in_app.py
 │   ├── test_font_choice.py
+│   ├── test_footer_alignment.py
 │   ├── test_footer_follows_the_chunking_window.py
 │   ├── test_footer_size_and_colours.py
 │   ├── test_gui_smoke.py
@@ -256,7 +330,10 @@ rsvp-desktop-reader/
 │   ├── test_importer_errors.py
 │   ├── test_importers.py
 │   ├── test_keeping_unsaved_edits.py
+│   ├── test_layout_tab_alignment.py
 │   ├── test_letter_spacing.py
+│   ├── test_long_bookmark_names.py
+│   ├── test_long_space_names.py
 │   ├── test_main_window_controls.py
 │   ├── test_models.py
 │   ├── test_normalize_in_app.py
@@ -284,15 +361,22 @@ rsvp-desktop-reader/
 │   ├── test_self_check_command_line.py
 │   ├── test_self_check_window.py
 │   ├── test_separator_line.py
+│   ├── test_settings_alignment.py
 │   ├── test_settings_apply.py
+│   ├── test_settings_minimum_size.py
 │   ├── test_settings_pickers_and_resets.py
+│   ├── test_settings_scrollbar_reach.py
 │   ├── test_settings_search.py
 │   ├── test_settings_store.py
 │   ├── test_settings_store_bold_starts.py
 │   ├── test_settings_store_dyslexia.py
 │   ├── test_settings_store_profiles.py
 │   ├── test_settings_store_speaker_cues.py
+│   ├── test_settings_wording.py
 │   ├── test_sidebar_rows.py
+│   ├── test_sidebar_title_ellipsis.py
+│   ├── test_sidebar_titles_in_the_list.py
+│   ├── test_size_to_content.py
 │   ├── test_skip_and_resume.py
 │   ├── test_space_and_move_guards.py
 │   ├── test_spaces_and_deleting.py
@@ -300,10 +384,12 @@ rsvp-desktop-reader/
 │   ├── test_speaker_cues_window.py
 │   ├── test_speaker_cues_wiring.py
 │   ├── test_speaker_rows.py
+│   ├── test_speaker_tag_fits.py
 │   ├── test_speakers.py
 │   ├── test_start_reading.py
 │   ├── test_storage.py
 │   ├── test_store_icons.py
+│   ├── test_store_listing.py
 │   ├── test_store_msix.py
 │   ├── test_suite_isolation.py
 │   ├── test_text_fit.py
@@ -317,6 +403,7 @@ rsvp-desktop-reader/
 │   ├── test_transcript_input_edit_forwarder.py
 │   ├── test_transcript_input_rich_copy.py
 │   ├── test_transcript_list_current.py
+│   ├── test_transcript_list_scrollbar.py
 │   ├── test_transcript_sort.py
 │   ├── test_transcript_speaker_list.py
 │   ├── test_transcript_store.py
@@ -346,41 +433,6 @@ and the CustomTkinter `gui/`, see [docs/architecture.md](docs/architecture.md) *
 - [pypdf](https://pypdf.readthedocs.io/), [python-docx](https://python-docx.readthedocs.io/) & [lxml](https://lxml.de/) - read PDF, Word and HTML files for import
 - [cryptography](https://cryptography.io/) (with its helpers `cffi` and `pycparser`) - lets pypdf open PDFs that are encrypted only to block printing or editing
 - [Fredoka](https://fonts.google.com/specimen/Fredoka), [Quicksand](https://fonts.google.com/specimen/Quicksand) & [OpenDyslexic](https://opendyslexic.org/) - bundled fonts
-
-## Settings and Configuration
-
-Settings are organized into six tabs:
-
-- **Defaults** - the speed, colours and word size new transcripts start with,
-  and the reader settings that apply to every transcript straight away: guide
-  marks, pacing, skipping, the surrounding-words line, reopening the last
-  transcript at launch, and more. Two buttons here open their own windows:
-  **Configure chunking** and **Configure speaker cues**
-- **Layout** - window size (also remembered, with its place on screen, when you
-  close the app), sidebar width, bottom control-band height, and a free-form
-  drag-to-resize toggle
-- **Storage** - where your transcript data is saved on disk, changeable at
-  any time. Also where you can export everything (transcripts, spaces, and
-  settings) to a file, or import one from another machine, choosing whether
-  to replace what's here or add to it
-- **Appearance** - Light / Dark / System theme and the OpenDyslexic font
-  switch (both take effect on next launch, not live), plus the letter spacing
-  (applies as soon as you press Apply)
-- **Profiles** - save the current reader settings under a name, then apply,
-  update, rename or delete them later. A profile holds the guide marks,
-  pacing, rewind on resume, surrounding words, skipping, the +/- step, the
-  scrubber and paragraph switches, the letter spacing, and the Speed and Word
-  size sliders. Applying one takes effect straight away, and never changes a
-  transcript, your colours, chunking, speaker cues or font (Speed and Word size only set
-  where new transcripts start). Profiles are saved with your settings, so
-  Export and Import carry them along
-- **Stats** - read-only reading totals for each transcript (how many times
-  it's been read, words read, and time spent), updated when a session ends
-  rather than while you're paused
-
-The small round **i** button at the top right of the Settings window opens an
-About dialog with the app's icon, name, version, license, a link to the
-project on GitHub, and a link to the privacy policy.
 
 ## Roadmap
 
@@ -428,22 +480,14 @@ project on GitHub, and a link to the privacy policy.
 - Microsoft Store release, in progress:
   - ~~A privacy policy, on the docs site and linked from the README and the app~~
   - ~~Third-party license notices, shipped inside the build~~
-  - A Store package (MSIX), the format the Store installs from
-  - New screenshots at the Store's minimum size of 1366 x 768
+  - ~~A Store package (MSIX), the format the Store installs from~~
+  - ~~New screenshots at the Store's minimum size of 1366 x 768~~
   - ~~A larger app icon for the Store tile~~
-  - The Store listing: the name, the age rating and the description
+  - ~~The Store listing: the name, the age rating and the description~~
 - ~~Smoother scrolling in the settings window~~
 - Upgrading the test suite 3.0
-- Quality of Life Polish 3.0
+- ~~Quality of Life Polish 3.0~~
 
-
-## Privacy
-
-The app doesn't collect, send or share anything about you. Your transcripts and
-settings stay in plain files on your own computer, and it never goes online by
-itself. The only links out of it are the two in the About dialog, and they open
-in your browser when you click them. The [privacy policy](docs/privacy.md) says
-exactly what the app saves, where it saves it, and how to remove it.
 
 ## License
 

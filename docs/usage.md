@@ -62,6 +62,11 @@ shows a **v** button on the left, the current Space name in the middle, and a
   transcripts, move or delete those first. Otherwise you confirm in a
   **Space deletion** dialog.
 
+A Space name can be long. Where it does not fit, in the switcher bar, in the
+picker and in the **Move to Space** window, it is cut short with an ellipsis
+(**...**), and the whole name shows again when there is more room. Only what is
+shown is shortened, never the name itself.
+
 ## Transcripts
 
 ### Creating a transcript
@@ -238,6 +243,12 @@ single-click a row to jump to that word (which pauses there and closes the
 popover), and double-click a row to rename it. Each row has an **X** to delete
 it.
 
+A row shows the bookmark's name, or the few words around it when it has none,
+followed by "word X of Y". A name too long for the row is cut short with an ellipsis
+(**...**), and the position stays whole after it, since that is the part that says
+where the bookmark is. A name longer than 44 letters is always shortened in the
+list, and the whole of it is in the box when you rename it.
+
 ### The surrounding-words line
 
 Optionally (off by default) a dim line appears beneath the flashing word
@@ -293,10 +304,16 @@ Below it are:
 - **Words per group**, the fixed word count, used in Fixed mode.
 - **Group width**, the adaptive character width, used in Adaptive mode.
 
+A note under the selector says what **Apply** will do with the choice you have
+made. **Apply** saves your changes and closes the window; **Close**, or Esc,
+leaves without applying anything.
+
 Applying to the current transcript re-groups the live reader in place and keeps
 your spot; applying to the defaults only affects transcripts you create later.
 The bottom control band and this window stay in step, since both drive the same
-per-transcript settings.
+per-transcript settings. The window opens at the height its content needs, so
+nothing is cut off with the OpenDyslexic font or at a larger display scale, unless
+the screen itself is too short.
 
 ## Wide flashes: auto-fit and the scrollbar
 
@@ -495,7 +512,9 @@ different.
   It sits either above the word or in the top right corner of the reader, your
   choice. Above the word it is centred over the word and slides along with it if
   you pan the reader sideways. In the corner it holds still, so your eyes can leave
-  it alone.
+  it alone. A name too long for the reader, which can happen with a big Word size
+  and a wide font such as OpenDyslexic, is cut short with an ellipsis (**...**)
+  so that it stays inside it.
 - **A brief flash.** When reading carries on into a new speaker's turn, the name
   lights up in your highlight colour and the reading background warms a little,
   for about a third of a second.
@@ -560,9 +579,10 @@ window has two parts. The top part is for the whole app:
   greyed out and says so, and the choice is kept as it was.
 
 **Apply** puts the choices to use straight away, in the reader you have open and
-in the detached window, and the window stays open so you can try another. **Close**
-(or Esc) leaves without applying anything more. These settings belong to the whole
-app, so they are not saved in a reading profile, the same as chunking.
+in the detached window, and closes the window. **Close** (or Esc) leaves without
+applying anything more. These settings belong to the whole app, so they are not
+saved in a reading profile, the same as chunking. Like the chunking window, this
+one opens at the height its content needs.
 
 ### Reviewing the speakers of a transcript
 
@@ -652,7 +672,9 @@ Open **Settings** from the top-right. Changes on most tabs are staged until you
 click **Apply** (with **Close** to dismiss), and a few act immediately, noted
 below. The Profiles tab has no Apply button of its own, see
 [Profiles](#profiles). There are six tabs, plus a small round **i** button in
-the top-right corner that opens the [About dialog](#the-about-dialog).
+the top-right corner that opens the [About dialog](#the-about-dialog). The window
+can be made smaller, but not below 450 x 480, so the tabs and the **Close** and
+**Apply** buttons at the bottom always stay in view.
 
 A **Search settings...** box sits at the top of this tab and filters the
 controls below as you type. It matches a setting's name and some extra keywords
@@ -880,7 +902,8 @@ compare against the latest release on the project's Releases page.
   and closes Settings. Saving, updating and applying first apply any pending
   changes from the other tabs.
 - **When you press Apply in the Speaker cues window:** the cues change at once,
-  in the main window and the detached window, and are saved at once. See
+  in the main window and the detached window, and are saved at once, and the
+  window closes. See
   [Speaker cues](#speaker-cues).
 - **When you click the bold button:** the look changes at once and is saved at
   once. See

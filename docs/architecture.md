@@ -131,9 +131,9 @@ and converting between the pixel offset and the pair of fractions a scrollbar
 uses to size and place its thumb. It has no widgets in it, so it is tested
 without a display like the rest of the core.
 
-`text_fit.py` shortens a line of text with an ellipsis to fit a width, which the
-header uses for a long transcript title. It never measures anything itself: the
-caller hands it a function that does.
+`text_fit.py` shortens a line of text with an ellipsis to fit a width. It never
+measures anything itself: the caller hands it a function that does. The window
+side of it is `gui/components/fitted_text.py`, described with the GUI below.
 
 `wpm_step.py` is the step behind the Up and Down keys: 10 words per minute,
 landing on the same values as the speed slider, within the range Settings
@@ -360,7 +360,12 @@ sound controls. The name tag, the flash and the decision to chime live in
 `reader_display.py`. They run only when reading moves on into a new speaker,
 while skipping, scrubbing, a bookmark jump or a restart just move the tag
 without a flash or a sound, and the tag sits above the word or in the top right
-corner of the reader, as chosen. `gui/components/speaker_cues_window.py` is the
+corner of the reader, as chosen. A name too wide for the reader, with a big word
+size or a wide font such as OpenDyslexic, is cut with "…" to fit, through the same
+helper the lists use (see below). The row's width less a margin on each side is
+the room, the same for both positions, and the name is only fitted again when the
+name, its size or the row's width changes, not for every word.
+`gui/components/speaker_cues_window.py` is the
 window behind Settings' "Configure speaker cues..." button, with the choices at
 the top and the open transcript's speakers below. Like the profiles tab it only
 deals with what is on screen, and hands what was chosen to callbacks that
@@ -392,6 +397,36 @@ the cursor in a name box only once CustomTkinter has finished showing the
 window, since it hides and re-shows a new window on Windows and would otherwise
 take the cursor back.
 
+`theme.py` also holds two helpers for placing a popup: `center_over_parent`
+centres it over its parent, and `size_to_content` makes its height whatever its
+content asks for, never taller than the screen, before centring it. A popup used
+to be given a height picked by hand, which left empty space under the content with
+the usual font and cut off the buttons with OpenDyslexic, a larger display scale
+or a small screen. The import, importing, delete, message, profile confirmation,
+About, chunking and speaker cues windows all use it, with their button rows packed
+first at the bottom so the buttons are the part that stays if the screen is too
+short. A popup with a line that cannot wrap, like the About dialog's web address,
+can also grow wider than its usual width.
+
+Text that is too long for its place is cut by `gui/components/fitted_text.py`.
+Tk has no way to shorten a label's text, so a long Space name used to widen the
+whole sidebar, and a long bookmark was cut off at the edge in the middle of a
+letter. `FittedText(widget, text)` keeps a CustomTkinter label or button showing
+as much of its text as fits, with "…" at the end, and fits it again each time the
+widget changes size, so a name cut short in a narrow window comes back whole in a
+wider one. `core/text_fit.py` decides how much fits. The window side supplies two
+things. The first is the width of a piece of text, asked of a hidden label set up
+like the real one (same font, border and padding), because Tk's own measure of a
+text is a few pixels short of the width a label asks for. The second is the room:
+by default the widget's width less the padding it keeps around its text, which is
+read from the widget's grid settings rather than from where the text sits, since
+on Windows the first fit can arrive before Tk has placed the text. A widget whose
+width follows its text, like the Space name in the switcher bar or the speaker's
+name tag, gives its own room instead, and `ending` keeps some text whole after the
+cut, which the bookmarks list uses for "word X of Y". The header's title, the
+titles in the sidebar list, the Space name in the bar, the picker and the Move
+window, the bookmarks and the name tag all use it.
+
 The Settings window is one long scrolling list, and that is where the toolkit's
 cost shows. On Windows every CustomTkinter widget is several native windows: a
 `CTkLabel` is three and a `CTkSwitch` is four. When the list moves, Windows
@@ -403,16 +438,22 @@ labels and switches in Settings are not CustomTkinter's.
 
 `plain_label.py` has `PlainLabel`, a text label that is one native window, and
 `wrapping_label.py` builds on it for the descriptions that wrap to the room they
-have. `plain_switch.py` has `PlainSwitch`, a switch drawn on a single canvas. Both
-follow CustomTkinter's display scaling and take the options Settings uses, and
-both are only ever packed. Each leaves out what nothing needed: a `PlainLabel`
-reads the colour theme once, since the theme is fixed at start-up, and a
-`PlainSwitch` has no disabled state and no variable. Tests check that no
-`CTkLabel` or `CTkSwitch` is left in Settings, so one added the old way is
-caught. The footer, the chunking window and the speaker cues window still use
-CustomTkinter's switch, because none of them sit in a scrolling list. The sliders
-and buttons in Settings are CustomTkinter's too, so a very fast drag can still
-tear a little.
+have. `plain_switch.py` has `PlainSwitch`, a switch on a single canvas, drawn
+with CustomTkinter's own drawing code so that its edges are as smooth as the
+footer's switch and its two ends line up. (Drawing it from separate shapes left
+a step on Windows, where Tk draws a filled oval one pixel bigger than a filled
+rectangle.) Both follow CustomTkinter's display scaling and take the options
+Settings uses, and both are only ever packed. Each leaves out what nothing
+needed: a `PlainLabel` reads the colour theme once, since the theme is fixed at
+start-up, and a `PlainSwitch` has no disabled state and no variable. Tests check
+that no `CTkLabel` or `CTkSwitch` is left in Settings, so one added the old way
+is caught. The footer, the chunking window and the speaker cues window still use
+CustomTkinter's switch, because none of them sit in a scrolling list. The
+sliders and buttons in Settings are CustomTkinter's too, so a very fast drag can
+still tear a little. The window keeps a minimum size, 450 by 480, at which the
+tabs, including the Layout tab, and the Close and Apply buttons are still whole:
+the button row and the error line are packed from the bottom ahead of the tabs,
+so they are the last to lose room.
 
 The fonts follow the same pattern as the theme. `theme.py` reads the font switch
 once, when it is first imported, and asks `font_choice.py` which set to use,

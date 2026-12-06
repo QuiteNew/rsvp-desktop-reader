@@ -4,6 +4,16 @@ A lightweight, fully offline speed-reading app that flashes transcript text
 one word at a time, so you can read faster without your eyes scanning back
 and forth across a page.
 
+## Get the app
+
+RSVP Reader is free, open source and fully offline, with no account, no ads and
+no tracking. On Windows the easiest way to get it is the Microsoft Store, which
+installs it and keeps it up to date. Every release on the
+[GitHub Releases page](https://github.com/QuiteNew/rsvp-desktop-reader/releases)
+also has a Windows (.zip) and a Linux (.tar.gz) download. The macOS build is not
+finished yet, so on macOS the app runs from its source code, see
+[Installation](installation.md).
+
 ## What it does
 
 RSVP Desktop Reader takes raw video transcripts, strips out the timestamps,
