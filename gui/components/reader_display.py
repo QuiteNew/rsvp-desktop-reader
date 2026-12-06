@@ -9,6 +9,7 @@ from core.letter_spacing import GAP_UNIT_CHARS, NO_SPACING, PLAIN_SPACE, Spacing
 from core.scroll import scrollbar_fractions, pan_from_fraction, clamp_pan
 from core.settings_store import SPEAKER_CUE_TAG_POSITIONS
 from core.speakers import UNNAMED_SPEAKER
+from gui.components.fitted_text import FittedText, padding_around_text
 from gui.icons import center_icon
 from gui.theme import FONT_HEADING, COCOA_INK, EMBER_GLOW, EMBER_GLOW_HOVER, HEARTH_PAPER
 
@@ -134,6 +135,8 @@ class ReaderDisplay(ctk.CTkFrame):
     SPEAKER_TAG_MIN_TOP_PX = 4         # px the tag always keeps from the top edge of the reading row
     SPEAKER_TAG_CORNER_MARGIN_PX = 12  # how far the tag keeps from the top and right edges when it sits in the
                                         # top right corner, before display scaling
+    SPEAKER_TAG_SIDE_MARGIN_PX = 12    # how far the tag keeps from the left and right edges of the row, before
+                                        # display scaling. A name too long to fit between them is cut with "…"
     SPEAKER_FLASH_MS = 330             # how long a new speaker's flash lasts, about a third of a second
     SPEAKER_FLASH_WARMTH = 0.18        # how far the background moves toward the highlight colour
                                         # during the flash (0 is no change, 1 the highlight itself)
@@ -349,6 +352,11 @@ class ReaderDisplay(ctk.CTkFrame):
             size=max(8, round(self.DEFAULT_FONT_SIZE * self.SPEAKER_TAG_SIZE_RATIO)),
         )
         self.speaker_tag = ctk.CTkLabel(self.word_row, text="", font=self.speaker_tag_font, text_color=self.DEFAULT_FONT_COLOR)
+        # Cuts a name that is wider than the row (see _update_speaker_tag).
+        # _speaker_fit_key is what the name was last fitted for, so that the
+        # fitting is only done again when one of those has changed.
+        self._speaker_name = FittedText(self.speaker_tag, "", room=self._speaker_name_room)
+        self._speaker_fit_key = None
 
     def load_session(self, session: ReaderSession, start_paused: bool = False) -> None:
         self._cancel_pending()
@@ -1389,7 +1397,11 @@ class ReaderDisplay(ctk.CTkFrame):
         right sits a fixed distance in from the row's top and right edges, and
         it doesn't follow the word, so it holds still while reading and while
         panning. Dimmed toward the background like the ribbon, or in the
-        highlight colour while a new speaker flashes."""
+        highlight colour while a new speaker flashes.
+
+        A name too long to fit across the row, less a margin on each side, is
+        cut with "…". That can happen with a big word size and a wide font such
+        as OpenDyslexic, since the tag grows with the word."""
         # A finished session has no current speaker, so this covers that too.
         speaker = self.session.current_speaker if self.session is not None else None
         if (not self._speaker_tag_enabled or speaker is None or speaker == UNNAMED_SPEAKER
@@ -1405,8 +1417,14 @@ class ReaderDisplay(ctk.CTkFrame):
             color = self._highlight_color
         else:
             color = blend_colors(self._font_color, self._background_color, self.PERIPHERAL_CONTEXT_DIM)
-        if self.speaker_tag.cget("text") != speaker or self.speaker_tag.cget("text_color") != color:
-            self.speaker_tag.configure(text=speaker, text_color=color)
+        if self.speaker_tag.cget("text_color") != color:
+            self.speaker_tag.configure(text_color=color)
+        # The name is fitted to the row again only when something it depends
+        # on has changed, not on every word, since this runs for each one.
+        fit_key = (speaker, size, self._row_width)
+        if fit_key != self._speaker_fit_key:
+            self._speaker_fit_key = fit_key
+            self._speaker_name.set_text(speaker)
 
         self.speaker_tag.update_idletasks()
         scale = self._get_widget_scaling()
@@ -1423,6 +1441,16 @@ class ReaderDisplay(ctk.CTkFrame):
         self._place_physical(self.speaker_tag, x=self._anchor_x, y=tag_y, anchor="center")
         self._tag_shown = True
         self._tag_y = tag_y
+
+    def _speaker_name_room(self) -> int:
+        """How many pixels the name in the tag can take: the row's width less a
+        margin on each side and the padding the label keeps around its text. It
+        is worked out from the row's own width, the same for both positions of
+        the tag. Above the word the tag is centred on the row when the word
+        isn't panned, and in the corner it ends at the right margin, so a name
+        this wide stays inside the row either way."""
+        margin = self.SPEAKER_TAG_SIDE_MARGIN_PX * self._get_widget_scaling()
+        return round(self._row_width - 2 * margin - padding_around_text(self.speaker_tag))
 
     def _cue_new_speaker(self) -> None:
         """Reading has just stepped into a new speaker's turn: flash and

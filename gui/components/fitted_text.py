@@ -23,6 +23,37 @@ def text_label_of(widget) -> tkinter.Label:
     return inner if inner is not None else widget._label
 
 
+def padding_around_text(widget) -> int:
+    """How many pixels a CustomTkinter label or button keeps around its text,
+    both sides together. Whatever room a widget has, the text gets that much
+    less of it.
+
+    The padding is read from the widget's own grid settings, which
+    CustomTkinter makes when it builds the widget: a button keeps its text
+    in a grid between padding columns of a set minimum size, and a label
+    grids its text with some padx. It is not worked out from where the text
+    sits inside the widget, because that is only known once Tk has laid the
+    text out. On Windows the first fit can come before that, when the text
+    still says it starts at 0, and a name fitted then would be a few
+    letters too long for its button, cut off at the right with its "…" out
+    of sight."""
+    inner = text_label_of(widget)
+    info = inner.grid_info()
+    own_column = int(info["column"])
+    columns, _ = widget.grid_size()
+    padding = sum(
+        int(float(widget.grid_columnconfigure(column)["minsize"]))
+        for column in range(columns) if column != own_column
+    )
+    # Tk gives padx as one number when both sides are the same, and as a
+    # pair when they differ.
+    padx = info["padx"]
+    if not isinstance(padx, (tuple, list)):
+        padx = widget.tk.splitlist(str(padx))
+    padx = [int(float(side)) for side in padx]
+    return padding + (sum(padx) if len(padx) == 2 else 2 * padx[0])
+
+
 class FittedText:
     """Keeps a CustomTkinter label or button showing as much of a text as fits.
 
@@ -89,33 +120,8 @@ class FittedText:
             self._widget.configure(text=shown)
 
     def _room_inside_widget(self) -> int:
-        """The widget's width less the padding around its text.
-
-        The padding is read from the widget's own grid settings, which
-        CustomTkinter makes when it builds the widget: a button keeps its text
-        in a grid between padding columns of a set minimum size, and a label
-        grids its text with some padx. It is not worked out from where the text
-        sits inside the widget, because that is only known once Tk has laid the
-        text out. On Windows the first fit can come before that, when the text
-        still says it starts at 0, and a name fitted then would be a few
-        letters too long for its button, cut off at the right with its "…" out
-        of sight."""
-        inner = text_label_of(self._widget)
-        info = inner.grid_info()
-        own_column = int(info["column"])
-        columns, _ = self._widget.grid_size()
-        padding = sum(
-            int(float(self._widget.grid_columnconfigure(column)["minsize"]))
-            for column in range(columns) if column != own_column
-        )
-        # Tk gives padx as one number when both sides are the same, and as a
-        # pair when they differ.
-        padx = info["padx"]
-        if not isinstance(padx, (tuple, list)):
-            padx = self._widget.tk.splitlist(str(padx))
-        padx = [int(float(side)) for side in padx]
-        padding += sum(padx) if len(padx) == 2 else 2 * padx[0]
-        return self._widget.winfo_width() - padding
+        """The widget's width less the padding around its text."""
+        return self._widget.winfo_width() - padding_around_text(self._widget)
 
     def _text_width(self, text: str) -> int:
         """How wide the widget would draw this text, in real screen pixels.
