@@ -1,5 +1,6 @@
 import customtkinter as ctk
 
+from gui.components.fitted_text import FittedText
 from gui.theme import (
     HEARTH_PAPER, COCOA_INK, WARM_TAUPE, WARM_LINE,
     EMBER_GLOW, EMBER_GLOW_HOVER, FONT_BODY, FONT_HEADING,
@@ -191,6 +192,14 @@ class BookmarksPopover(ctk.CTkToplevel):
             text_color=COCOA_INK, font=self.small_font,
         )
         name_label.pack(side="left", fill="both", expand=True, padx=(10, 0))
+
+        # A name too long for the row is cut with "…", and the position stays
+        # whole after it, since that is the part that says where the bookmark
+        # is. With no name the position is all there is, so it is fitted alone.
+        if name:
+            FittedText(name_label, name, ending=f"   {position}")
+        else:
+            FittedText(name_label, position)
 
         # Built up front, swapped into name_label's slot only while renaming
         # (see start_rename), mirroring transcript_list_body.py's row rename.

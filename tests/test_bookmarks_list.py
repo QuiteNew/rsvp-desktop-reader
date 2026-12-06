@@ -194,7 +194,7 @@ def test_an_empty_list_says_so_until_a_bookmark_is_added(main_scene):
 
 def test_each_row_shows_its_name_and_where_it_is(main_scene):
     """A name wins over the words around the bookmark, the place is counted
-    from 1 and has thousands separators, and a name that doesn't fit is cut
+    from 1 and has thousands separators, and a name over the limit is cut
     with an ellipsis. One of exactly the limit stays whole."""
     scene = main_scene
     store = scene.app.store
@@ -211,6 +211,11 @@ def test_each_row_shows_its_name_and_where_it_is(main_scene):
     store.add_bookmark(scene.a.id, 1000, "w997 w998 w999 w1000 w1001 w1002 w1003")
 
     popover = scene.open_list()
+    # Wide enough that no row is cut for lack of room, because this test is
+    # about the 44 letter limit. What a row does when it is too narrow is in
+    # test_long_bookmark_names.py.
+    popover.geometry(f"1000x{popover.HEIGHT}")
+    settle(scene.app, 300)
 
     assert texts(popover) == [
         "word 6 of 1,200",
@@ -399,7 +404,10 @@ def test_the_x_button_removes_that_bookmark_and_nothing_else(scene):
     settle(scene.app, AFTER_THE_WAIT_MS)
 
     assert [b.index for b in scene.a.bookmarks] == [300]
-    assert texts(popover) == [f"{SNIPPET_300}   word 301 of 1,200"]
+    # Its words are cut to the room the row has, so only the start of them and
+    # the position are checked.
+    (remaining,) = texts(popover)
+    assert remaining.startswith("w297 w298") and remaining.endswith("   word 301 of 1,200")
     assert scene.popover is popover, "deleting shouldn't close the list"
     assert scene.reader.session.index == 0, "the click went through to the row and jumped"
     assert scene.owner.scrub_bar._bookmark_indices == [300]

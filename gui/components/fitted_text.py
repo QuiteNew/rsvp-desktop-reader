@@ -33,12 +33,18 @@ class FittedText:
     watch, the widget whose size changes when that room does. The text is
     fitted again each time watch (by default the widget itself) changes size.
 
+    Some text can be kept whole at the end with ending, for a name that is
+    followed by something that must stay readable, like the position that comes
+    after a bookmark's name. Only the text is cut, and the ending stays after
+    its "…".
+
     Widths are in real screen pixels throughout, both the room and the text, so
     the display scale never has to be applied here."""
 
-    def __init__(self, widget, text: str, room=None, watch=None):
+    def __init__(self, widget, text: str, room=None, watch=None, ending: str = ""):
         self._widget = widget
         self._text = text
+        self._ending = ending
         self._room = room or self._room_inside_widget
         # A plain label that is never put on screen. It is only asked how wide
         # a piece of text would be drawn, see _text_width().
@@ -51,7 +57,8 @@ class FittedText:
 
     @property
     def text(self) -> str:
-        """The whole text, however much of it is showing."""
+        """The whole text, however much of it is showing. The ending is not
+        part of it."""
         return self._text
 
     def set_text(self, text: str) -> None:
@@ -72,7 +79,12 @@ class FittedText:
             # the real room and cuts it if needed.
             shown = self._text
         else:
-            shown = fit_text(self._text, room, self._text_width)
+            # The ending is measured along with every try, so the text is cut
+            # to what is left of the room once the ending has taken its share.
+            shown = fit_text(
+                self._text, room, lambda piece: self._text_width(piece + self._ending),
+            )
+        shown += self._ending
         if shown != self._widget.cget("text"):
             self._widget.configure(text=shown)
 
