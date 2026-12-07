@@ -220,6 +220,10 @@ _ICON_PNG = os.path.join(_ICON_DIR, "app.png")
 # reuses it.
 _icon_photo_image = None
 
+# The icons _set_native_windows_icon() has loaded, by their size in pixels.
+# Every window shares them, see that function.
+_native_icons = {}
+
 
 def set_dpi_awareness() -> None:
     """Declares this process DPI-aware to Windows. Call this once, as the
@@ -332,6 +336,13 @@ def _set_native_windows_icon(window) -> None:
     and pushes the result into both slots directly (SendMessageW plus
     WM_SETICON), instead of going through iconbitmap()'s own path.
 
+    Each size is loaded once and then shared by every window. Closing a
+    window doesn't free an icon handed over this way, so loading a new pair
+    each time left 6 GDI and 2 USER handles behind per window. Windows gives
+    one process 10,000 GDI handles, and the test run went through all of them.
+    LoadImageW's own sharing flag (LR_SHARED) isn't meant for icons loaded
+    from a file, so they're kept here instead.
+
     This is a real, standard technique for this exact class of problem,
     not a guess pulled from nowhere, but unlike the previous two fixes in
     this file, neither the diagnosis nor this fix could be verified
@@ -385,16 +396,15 @@ def _set_native_windows_icon(window) -> None:
         if not hwnd:
             return
 
-        small_size = get_system_metrics(SM_CXSMICON)
-        big_size = get_system_metrics(SM_CXICON)
-
-        h_small = load_image_w(None, _ICON_ICO, IMAGE_ICON, small_size, small_size, LR_LOADFROMFILE)
-        h_big = load_image_w(None, _ICON_ICO, IMAGE_ICON, big_size, big_size, LR_LOADFROMFILE)
-
-        if h_small:
-            send_message_w(hwnd, WM_SETICON, ICON_SMALL, h_small)
-        if h_big:
-            send_message_w(hwnd, WM_SETICON, ICON_BIG, h_big)
+        for slot, size_metric in ((ICON_SMALL, SM_CXSMICON), (ICON_BIG, SM_CXICON)):
+            size = get_system_metrics(size_metric)
+            icon = _native_icons.get(size)
+            if not icon:
+                icon = load_image_w(None, _ICON_ICO, IMAGE_ICON, size, size, LR_LOADFROMFILE)
+                if not icon:
+                    continue  # nothing to keep, the next window tries again
+                _native_icons[size] = icon
+            send_message_w(hwnd, WM_SETICON, slot, icon)
     except (AttributeError, OSError):
         pass
 
