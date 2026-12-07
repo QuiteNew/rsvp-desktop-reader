@@ -134,6 +134,19 @@ def click_background(row, times=1):
     click(row._canvas, times)
 
 
+def open_wide_list(scene):
+    """Open the list and make it wide enough that no row is cut for lack of
+    room, for a test that checks a row's whole text. How much of a row fits at
+    the list's usual width depends on the font: on Windows the words around a
+    bookmark fit, but with the wider font on GitHub's Linux machines they are
+    cut with an ellipsis. What a row does when it is too narrow is in
+    test_long_bookmark_names.py."""
+    popover = scene.open_list()
+    popover.geometry(f"1000x{popover.HEIGHT}")
+    settle(scene.app, 300)
+    return popover
+
+
 def rename_with(scene, row, new_name):
     """Double-click a row and type a name into its box. Hands back the box,
     which is still waiting for Return or for the focus to leave."""
@@ -210,12 +223,9 @@ def test_each_row_shows_its_name_and_where_it_is(main_scene):
     store.set_bookmark_label(scene.a.id, 500, too_long)
     store.add_bookmark(scene.a.id, 1000, "w997 w998 w999 w1000 w1001 w1002 w1003")
 
-    popover = scene.open_list()
-    # Wide enough that no row is cut for lack of room, because this test is
-    # about the 44 letter limit. What a row does when it is too narrow is in
-    # test_long_bookmark_names.py.
-    popover.geometry(f"1000x{popover.HEIGHT}")
-    settle(scene.app, 300)
+    # Wide, because this test is about the 44 letter limit and not about the
+    # room a row has.
+    popover = open_wide_list(scene)
 
     assert texts(popover) == [
         "word 6 of 1,200",
@@ -304,7 +314,7 @@ def test_a_click_on_the_row_being_renamed_doesnt_also_jump(main_scene):
 # ---- renaming ----
 
 def test_return_saves_the_new_name_for_that_bookmark_only(scene):
-    popover = scene.open_list()
+    popover = open_wide_list(scene)
     entry = rename_with(scene, rows(popover)[1], "  Chapter two ")
 
     entry._entry.event_generate("<Return>")
@@ -342,7 +352,7 @@ def test_leaving_the_box_saves_the_name_too(main_scene, rename_calls):
 def test_an_empty_name_takes_the_name_off_and_shows_the_words_again(main_scene):
     scene = main_scene
     scene.app.store.set_bookmark_label(scene.a.id, 70, "Start")
-    popover = scene.open_list()
+    popover = open_wide_list(scene)
     assert texts(popover)[0] == "Start   word 71 of 1,200"
 
     entry = rename_with(scene, rows(popover)[0], "   ")
@@ -372,7 +382,7 @@ def test_escape_stops_the_rename_without_closing_the_list(main_scene, rename_cal
     """Esc closes the list, so while a name is being typed it has to stop at
     the box and only cancel the rename. A second Esc then closes the list."""
     scene = main_scene
-    popover = scene.open_list()
+    popover = open_wide_list(scene)
     first = rows(popover)[0]
     entry = rename_with(scene, first, "Never saved")
 
