@@ -7,8 +7,8 @@ and forth across a page.
 ## Get the app
 
 RSVP Reader is free, open source and fully offline, with no account, no ads and
-no tracking. On Windows the easiest way to get it is the Microsoft Store, which
-installs it and keeps it up to date. Every release on the
+no tracking. On Windows the easiest way to get it is the
+[Microsoft Store](https://apps.microsoft.com/detail/9N9FZHBCPF0G?hl=en-us&gl=US&ocid=pdpshare), which installs it and keeps it up to date. Every release on the
 [GitHub Releases page](https://github.com/QuiteNew/rsvp-desktop-reader/releases)
 also has a Windows (.zip) and a Linux (.tar.gz) download. The macOS build is not
 finished yet, so on macOS the app runs from its source code, see

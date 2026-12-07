@@ -31,19 +31,20 @@ a test fails when a release tag is newer than the number written there.
    Every test should pass and pyflakes should print nothing. This run
    includes the GUI tests and covers Windows. GitHub's everyday run is on Linux
    only, but a release also runs the suite on Windows (step 7), and finding a
-   failure here is quicker than finding it after the tag. On Windows 8 tests
-   are skipped, because Windows reports the number pad Enter as the ordinary
-   Return key; that is expected.
+   failure here is quicker than finding it after the tag. On Windows some tests
+   are skipped, for two reasons: Windows reports the number pad Enter as the
+   ordinary Return key, and a few tests need more screen than a small display
+   has. Skips are expected, failures are not.
 
    `pyproject.toml` tells pytest to capture output with `--capture=sys`.
    Leave that in: with pytest's default capture, Tk on Windows now and then
    failed to start at all, unable to read its own library files.
 
-3. **Make the docs commits.** Update the docs pages the release touches. Then,
-   in the last commit, update the README (feature list, roadmap), this file if
-   the steps changed, and bump `APP_VERSION` in `core/app_info.py`. That last
-   commit is the one that gets tagged, and the version bump is the last edit
-   in it.
+3. **Make the docs commits.** Update the docs pages the release touches, and
+   the README with them (feature list, test list, roadmap). Then, in the last
+   commit, update this file if the steps changed and bump `APP_VERSION` in
+   `core/app_info.py`. That last commit is the one that gets tagged, and the
+   version bump is the last edit in it.
 
 4. **Get it onto `main` and wait.** If the work was done on a branch, open a pull
    request and merge it with **Create a merge commit** (not squash and not

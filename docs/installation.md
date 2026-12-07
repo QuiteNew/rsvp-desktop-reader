@@ -1,7 +1,8 @@
 # Installation
 
 This page is for running the app from its source code. If you only want to use
-it, you do not need any of this: install it from the Microsoft Store on Windows,
+it, you do not need any of this: install it from the
+[Microsoft Store](https://apps.microsoft.com/detail/9N9FZHBCPF0G?hl=en-us&gl=US&ocid=pdpshare) on Windows,
 or download a build from the
 [Releases page](https://github.com/QuiteNew/rsvp-desktop-reader/releases), which
 needs no Python.

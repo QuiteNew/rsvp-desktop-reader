@@ -477,7 +477,7 @@ and the CustomTkinter `gui/`, see [docs/architecture.md](docs/architecture.md) *
 - ~~Upgrading the test suite 2.0~~
 - ~~Speaker cues~~
 - ~~CI/CD pipeline upgrade~~
-- Microsoft Store release, in progress:
+- ~~Microsoft Store release~~
   - ~~A privacy policy, on the docs site and linked from the README and the app~~
   - ~~Third-party license notices, shipped inside the build~~
   - ~~A Store package (MSIX), the format the Store installs from~~
