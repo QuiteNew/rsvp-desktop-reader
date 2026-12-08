@@ -142,9 +142,8 @@ def test_the_order_is_not_part_of_a_reading_profile():
 # ---- the app (gui/app.py) ----
 
 def test_the_app_opens_in_the_saved_order_and_saves_a_new_one(tmp_path, open_real_app):
-    """This comes before the list tests on purpose. They share one Tk root for
-    the rest of the module, and the app has to be the only root while it is
-    up, because CustomTkinter ties fonts and pictures to the first one."""
+    """The list tests below share one Tk root for the module. open_real_app
+    sets it aside while the app is up, so the order doesn't matter."""
     def save_an_order():
         SettingsStore().set_transcript_sort("title_za")
 

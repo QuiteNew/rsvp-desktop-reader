@@ -34,6 +34,7 @@ there:
 - open_real_app, for a test that builds the whole app
 """
 import shutil
+import sys
 import tempfile
 import time
 from contextlib import contextmanager
@@ -192,11 +193,42 @@ def _skip_if_there_is_no_display(exc):
         pytest.skip(f"Tk can't start a display here: {exc}")
 
 
+# The window _park_the_keyboard() gives the keyboard to, once it's been made.
+_keyboard_keeper = []
+
+
+def _park_the_keyboard():
+    """Call this before destroying a root or an app. Linux only.
+
+    Tests that ran in another order could crash Tk 8.6.14 in its focus code
+    (TkSetFocusWin), in some later test that had done nothing wrong. Tk keeps
+    one note for the whole screen of which window has the keyboard, and from
+    reading tkFocus.c, destroying an app seems able to leave that note pointing
+    at a window that is gone. So before anything is destroyed, the keyboard is
+    handed to a tiny window that lives as long as the run does. The crashes
+    stopped with that."""
+    import tkinter
+
+    if not sys.platform.startswith("linux"):
+        return
+    if not _keyboard_keeper:
+        default_root = tkinter._default_root
+        keeper = tkinter.Tk()
+        tkinter._default_root = default_root  # it mustn't become the default
+        keeper.overrideredirect(True)
+        keeper.geometry("1x1+0+0")
+        keeper.update()
+        _keyboard_keeper.append(keeper)
+    _keyboard_keeper[0].focus_force()
+    _keyboard_keeper[0].update()
+
+
 def _take_down_root(window):
     """Cancel every timer the root still has waiting, then destroy it. See the
     root fixture for why it's done in two steps."""
     from tk_helpers import cancel_pending_afters
 
+    _park_the_keyboard()
     cancel_pending_afters(window)
     for timer in window.tk.splitlist(window.tk.call("after", "info")):
         window.tk.call("after", "cancel", timer)
@@ -294,8 +326,8 @@ def open_real_app(fresh_widget_image_caches):
     been built and drawn once. At the end the app is taken down and the real
     locations are put back. Skips if Tk has no display.
 
-    Every test that builds the real app used to do all of this itself, and two
-    rules kept getting missed. Both live here now.
+    Every test that builds the real app used to do all of this itself, and a
+    few rules kept getting missed. They all live here now.
 
     Windows: the app is drawn once right after it's built, while the sidebar
     list is still empty. Adding transcripts and rebuilding the list before the
@@ -308,6 +340,11 @@ def open_real_app(fresh_widget_image_caches):
     Linux: an app that is hidden is shown again before it's destroyed.
     Destroying an app hidden with withdraw() makes the next window that takes
     the keyboard focus crash Tk, in whatever test comes next.
+
+    A module's own root: Tkinter gives fonts and pictures to the first root
+    there is, and the app can't use another root's. While the app is up, any
+    other root is set aside, so the app is the first one, as it is when it
+    runs. This lets a file have tests of both kinds in any order.
 
     The options:
 
@@ -343,6 +380,8 @@ def _real_app(forget_cached_images, data_dir, before_start=None, first_settle_ms
     for mod, name in _FALLBACK_LOCATION_NAMES:
         setattr(mod, name, data_dir)
     forget_cached_images()
+    other_root = tkinter._default_root  # see the docstring of open_real_app
+    tkinter._default_root = None
     try:
         if before_start is not None:
             before_start()
@@ -364,6 +403,7 @@ def _real_app(forget_cached_images, data_dir, before_start=None, first_settle_ms
         finally:
             _take_down(app)
     finally:
+        tkinter._default_root = other_root
         for mod, name, value in originals:
             setattr(mod, name, value)
         forget_cached_images()
@@ -385,6 +425,7 @@ def _take_down(app):
         # shown again, and that takes a turn of the event loop.
         app.deiconify()
         settle(app)
+    _park_the_keyboard()
     # CustomTkinter keeps a few timers going on its windows, and a destroyed
     # app leaves the next round of them pending. They would run during the next
     # test and report errors about a destroyed app.
