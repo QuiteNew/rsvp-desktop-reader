@@ -19,6 +19,9 @@ It deliberately leaves core.storage.DEFAULT_DATA_DIR itself untouched, so
 test_storage.py's check that the default sits under the home directory still
 sees the real value.
 
+It also switches on the limit on Windows handles for the whole run, see
+handle_budget.py.
+
 It also holds the fixtures the GUI tests share. See each one for why it's
 there:
 
@@ -40,6 +43,7 @@ import pytest
 
 import core.settings_store as settings_store
 import core.transcript_store as transcript_store
+from handle_budget import HandleBudget
 
 
 # The module-level names the no-argument store constructors actually read:
@@ -67,6 +71,7 @@ def pytest_configure(config):
     _redirect["originals"] = [(mod, name, getattr(mod, name)) for mod, name in _FALLBACK_LOCATION_NAMES]
     for mod, name in _FALLBACK_LOCATION_NAMES:
         setattr(mod, name, safe_dir)
+    config.pluginmanager.register(HandleBudget(), "handle_budget")
 
 
 def pytest_unconfigure(config):

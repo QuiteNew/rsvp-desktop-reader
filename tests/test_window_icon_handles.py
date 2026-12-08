@@ -8,28 +8,18 @@ handles each time. In a long test run that added up until Tk stopped with
 The windows here are plain Tk ones, so the count only measures our icon step
 and nothing CustomTkinter does on its own windows.
 """
-import ctypes
 import os
 import tkinter
 
 import pytest
 
 from gui.theme import apply_app_icon
+from handle_budget import handle_counts
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="GDI and USER handles only exist on Windows")
 
 WARM_UP = 3   # the first windows load things that are then kept for good
 ROUNDS = 20
-
-
-def handle_counts():
-    """The GDI and USER handles this process holds right now."""
-    user32, kernel32 = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
-    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
-    user32.GetGuiResources.argtypes = [ctypes.c_void_p, ctypes.c_uint]
-    user32.GetGuiResources.restype = ctypes.c_uint
-    process = kernel32.GetCurrentProcess()
-    return user32.GetGuiResources(process, 0), user32.GetGuiResources(process, 1)
 
 
 def test_the_app_icon_leaves_no_handles_behind(root):
