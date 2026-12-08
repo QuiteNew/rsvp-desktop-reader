@@ -7,7 +7,13 @@ the end of the transcript and a pan while the ribbon is showing were never
 drawn. These move through a transcript with the footer's real skip buttons and
 pan with the reader's real scrollbar and the C key, then look at where the
 three parts of the ribbon are on screen.
+
+One of these failed once on Windows, in a full run, with all three parts gone,
+and 40 repeats on the same PC didn't bring it back. The cause isn't known, so a
+failure here now says what state the ribbon was in and what had hidden it.
 """
+import traceback
+
 import pytest
 
 from core.settings_store import SettingsStore
@@ -34,7 +40,27 @@ def _load(app, words):
     settle(app, 300)
     app.callback_errors = []
     app.report_callback_exception = lambda *details: app.callback_errors.append(details)
+    app.ribbon_hides = _note_every_hide(app.canvas.reader_display)
     return transcript
+
+
+def _note_every_hide(reader):
+    """Keep a note of each time the reader hides the ribbon, why and from where.
+    Returns the list the notes go into."""
+    notes = []
+    hide = reader._hide_peripheral_context
+
+    def note_and_hide():
+        session = reader.session
+        notes.append(
+            f"hidden: enabled={reader._peripheral_context_enabled} anchor={reader._anchor_x} "
+            f"index={getattr(session, 'index', None)} finished={getattr(session, 'is_finished', None)}\n"
+            + "".join(traceback.format_stack(limit=7)[:-1])
+        )
+        hide()
+
+    reader._hide_peripheral_context = note_and_hide
+    return notes
 
 
 @pytest.fixture
@@ -63,6 +89,43 @@ def _ribbon(app):
     return tuple(part.cget("text") if part.winfo_ismapped() else None for part in parts)
 
 
+def _state(app):
+    """The reader and the three labels, in a few lines."""
+    reader = app.canvas.reader_display
+    row = reader.word_row
+    lines = [
+        f"app: state={app.state()} mapped={app.winfo_ismapped()}",
+        f"row: mapped={row.winfo_ismapped()} viewable={row.winfo_viewable()} size={row.winfo_width()}x{row.winfo_height()}",
+        f"reader: anchor={reader._anchor_x} enabled={reader._peripheral_context_enabled} "
+        f"index={reader.session.index} finished={reader.session.is_finished}",
+    ]
+    for name in ("context_before", "context_current", "context_after"):
+        part = getattr(reader, name)
+        lines.append(
+            f"{name}: manager={part.winfo_manager()!r} mapped={part.winfo_ismapped()} text={part.cget('text')!r} "
+            f"at={part.winfo_x()},{part.winfo_y()} size={part.winfo_width()}x{part.winfo_height()}"
+        )
+    return "\n".join(lines)
+
+
+def _what_happened(app):
+    """The message for a ribbon that isn't what it should be. It also waits a
+    moment and looks again, to tell a late ribbon from a missing one."""
+    at_once = _state(app)
+    settle(app, 2000)
+    return "\n".join([
+        "", at_once,
+        f"two seconds later: {_ribbon(app)}", _state(app),
+        f"errors: {app.callback_errors}",
+        *app.ribbon_hides,
+    ])
+
+
+def _check_ribbon(app, *expected):
+    seen = _ribbon(app)
+    assert seen == expected, _what_happened(app)
+
+
 def _left_right(label):
     return label.winfo_rootx(), label.winfo_rootx() + label.winfo_width()
 
@@ -72,13 +135,13 @@ def _middle_y(label):
 
 
 def test_on_the_first_word_there_is_nothing_before_it(book):
-    assert _ribbon(book) == (None, "w0", "w1 w2")
+    _check_ribbon(book, None, "w0", "w1 w2")
 
 
 def test_further_in_the_word_before_and_the_two_after_sit_either_side(book):
     _skip_to(book, 10)
 
-    assert _ribbon(book) == ("w9", "w10", "w11 w12")
+    _check_ribbon(book, "w9", "w10", "w11 w12")
     reader = book.canvas.reader_display
     before, current, after = reader.context_before, reader.context_current, reader.context_after
     gap = reader.PERIPHERAL_CONTEXT_WORD_GAP_PX
@@ -91,21 +154,21 @@ def test_further_in_the_word_before_and_the_two_after_sit_either_side(book):
 def test_on_the_last_word_there_is_nothing_after_it(book):
     _skip_to(book, len(WORD_LIST) - 1)
 
-    assert _ribbon(book) == ("w18", "w19", None)
+    _check_ribbon(book, "w18", "w19", None)
 
 
 def test_going_back_from_the_last_word_brings_the_words_after_back(book):
     _skip_to(book, len(WORD_LIST) - 1)
     _skip_to(book, 5)
 
-    assert _ribbon(book) == ("w4", "w5", "w6 w7")
+    _check_ribbon(book, "w4", "w5", "w6 w7")
 
 
 def test_going_back_to_the_first_word_takes_the_word_before_away(book):
     _skip_to(book, 10)
     _skip_to(book, 0)
 
-    assert _ribbon(book) == (None, "w0", "w1 w2")
+    _check_ribbon(book, None, "w0", "w1 w2")
 
 
 def test_with_the_ribbon_off_none_of_it_shows(book):
@@ -114,7 +177,7 @@ def test_with_the_ribbon_off_none_of_it_shows(book):
     book.canvas.set_peripheral_context_enabled(False)
     settle(book, 100)
 
-    assert _ribbon(book) == (None, None, None)
+    _check_ribbon(book, None, None, None)
 
 
 def test_the_ribbon_slides_with_a_pan_and_comes_back_when_centred(tmp_path, open_real_app):
@@ -124,7 +187,7 @@ def test_the_ribbon_slides_with_a_pan_and_comes_back_when_centred(tmp_path, open
         _skip_to(app, 3)
         reader = app.canvas.reader_display
         parts = (reader.context_before, reader.context_current, reader.context_after)
-        assert _ribbon(app) == ("w2", LONG_WORD, "w4 w5")
+        _check_ribbon(app, "w2", LONG_WORD, "w4 w5")
         assert reader._scrollbar_visible, "the long word spills past the reader"
         centred = [part.winfo_rootx() for part in parts]
 
@@ -137,7 +200,7 @@ def test_the_ribbon_slides_with_a_pan_and_comes_back_when_centred(tmp_path, open
         assert pan < 0, "panned to show the right-hand end"
         for part, x in zip(parts, centred):
             assert abs(part.winfo_rootx() - (x + pan)) <= 1, "each part slid as far as the word"
-        assert _ribbon(app) == ("w2", LONG_WORD, "w4 w5")
+        _check_ribbon(app, "w2", LONG_WORD, "w4 w5")
 
         app.focus_force()
         settle(app, 100)
