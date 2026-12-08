@@ -20,7 +20,8 @@ test_storage.py's check that the default sits under the home directory still
 sees the real value.
 
 It also switches on the limit on Windows handles for the whole run, see
-handle_budget.py, and loads the fonts the app ships, see app_fonts.py.
+handle_budget.py, loads the fonts the app ships, see app_fonts.py, and keeps
+CustomTkinter's leftover timers quiet, see ctk_timers.py.
 
 It also holds the fixtures the GUI tests share. See each one for why it's
 there:
@@ -43,6 +44,7 @@ from pathlib import Path
 import pytest
 
 import app_fonts
+import ctk_timers
 import core.settings_store as settings_store
 import core.transcript_store as transcript_store
 from handle_budget import HandleBudget
@@ -67,6 +69,9 @@ _redirect = {}
 # Takes the app's fonts out again at the end of the run.
 _unload_fonts = []
 
+# Puts Tkinter's timer methods back at the end of the run.
+_undo_ctk_timers = []
+
 
 def pytest_configure(config):
     """Point the default data location at a fresh temp folder before pytest
@@ -78,11 +83,14 @@ def pytest_configure(config):
         setattr(mod, name, safe_dir)
     config.pluginmanager.register(HandleBudget(), "handle_budget")
     _unload_fonts.append(app_fonts.load())
+    _undo_ctk_timers.append(ctk_timers.install())
 
 
 def pytest_unconfigure(config):
-    """Put the real locations back, remove the temp folder and unload the
-    fonts."""
+    """Put the real locations back, remove the temp folder, unload the fonts
+    and give Tkinter its own timer methods back."""
+    while _undo_ctk_timers:
+        _undo_ctk_timers.pop()()
     while _unload_fonts:
         _unload_fonts.pop()()
     for mod, name, value in _redirect.get("originals", []):

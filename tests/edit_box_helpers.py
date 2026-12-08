@@ -39,8 +39,11 @@ def run_mainloop(root, milliseconds=60):
     """Let Tk's real event loop run for a moment, the way the running app does.
     An error that an earlier call left behind is raised from here, which an
     update() would not do."""
-    root.after(milliseconds, root.quit)
-    root.mainloop()
+    timer = root.after(milliseconds, root.quit)
+    try:
+        root.mainloop()
+    finally:
+        root.after_cancel(timer)  # still waiting if an error ended the loop
 
 
 def clipboard_holds(root, text):
