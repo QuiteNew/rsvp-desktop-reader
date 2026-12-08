@@ -493,6 +493,19 @@ def test_closing_during_a_flash_leaves_no_timer_behind(root):
     assert flash not in root.tk.splitlist(root.tk.call("after", "info"))
 
 
+def test_closing_while_reading_leaves_no_timer_behind(root):
+    from gui.components.reader_display import ReaderDisplay
+
+    display = ReaderDisplay(root)
+    display.pack(fill="both", expand=True)
+    settle(root, 50)
+    display.load_session(ReaderSession(TEXT, wpm=60))  # playing, a second per word
+    next_word = display._after_id
+    assert next_word is not None
+    display.destroy()
+    assert next_word not in root.tk.splitlist(root.tk.call("after", "info"))
+
+
 # ---- The chime ----
 
 def _with_player(reader, sound="per_speaker", style="bell", available=True):

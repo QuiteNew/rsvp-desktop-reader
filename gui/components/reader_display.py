@@ -394,8 +394,10 @@ class ReaderDisplay(ctk.CTkFrame):
         self._update_speaker_tag()
 
     def destroy(self) -> None:
-        # A flash can still be waiting to end when the window closes. Its timer
-        # would otherwise fire on a widget that no longer exists.
+        # The next word, or the end of a flash, can still be waiting when the
+        # window closes. The timer would otherwise fire on a widget that no
+        # longer exists.
+        self._cancel_pending()
         self._cancel_speaker_flash_timer()
         super().destroy()
 
