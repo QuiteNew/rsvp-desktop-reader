@@ -25,10 +25,10 @@ import tkinter
 from gui.theme import SCREEN_ROOM_PX
 from tk_helpers import all_widgets, settle
 
-# The screen's real height, taken before any test swaps the method out. Windows
-# does not make a window taller than the screen, so a test that reads back the
-# size of a window on screen can only do that when the window fits.
+# The screen's real size, taken before any test swaps the methods out. A system
+# may cut a window down to the screen, and then there is nothing to check.
 _REAL_SCREEN_HEIGHT = tkinter.Misc.winfo_screenheight
+_REAL_SCREEN_WIDTH = tkinter.Misc.winfo_screenwidth
 
 SCALES = [1.0, 1.5, 2.0]
 SCALE_IDS = ["100%", "150%", "200%"]
@@ -114,11 +114,13 @@ def owner(root, wait_until_shown):
 
 
 @pytest.fixture(autouse=True)
-def tall_screen(monkeypatch):
+def huge_screen(monkeypatch):
     """The tests of the uncapped size must not depend on the screen they run on,
-    which on a small or high-DPI one is shorter than a dialog. The tests of the
-    cap set a short screen of their own over this one."""
+    which on a small or high-DPI one is smaller than a dialog. The app caps a
+    dialog at the screen size Tk reports, so it is told the screen is huge. The
+    tests of the cap set a short screen of their own over this one."""
     monkeypatch.setattr(tkinter.Misc, "winfo_screenheight", lambda self: 100000)
+    monkeypatch.setattr(tkinter.Misc, "winfo_screenwidth", lambda self: 100000)
 
 
 def _use_font(monkeypatch, module, font):
@@ -128,23 +130,27 @@ def _use_font(monkeypatch, module, font):
             monkeypatch.setattr(module, "FONT_HEADING", "OpenDyslexic3")
 
 
-def _skip_if_taller_than_the_screen(window):
-    if window.winfo_reqheight() > _REAL_SCREEN_HEIGHT(window):
+def _skip_if_the_screen_cut_it(window):
+    """Skip when the window needs more than the screen and really did come out
+    smaller than it needs. Where the system lets a window run past the screen,
+    which Windows can, the test goes on and checks it."""
+    too_short = _REAL_SCREEN_HEIGHT(window) < window.winfo_reqheight() > window.winfo_height()
+    too_narrow = _REAL_SCREEN_WIDTH(window) < window.winfo_reqwidth() > window.winfo_width()
+    if too_short or too_narrow:
         window.destroy()
-        pytest.skip("the screen is too short to show this window at this scale")
+        pytest.skip("the screen cut this window down, so it can't be checked here")
 
 
 def _open(name, owner, monkeypatch, font, fits_the_screen=True):
     """Opens one of the dialogs. Unless fits_the_screen is False (for the tests
-    that cap the height on purpose), a combination whose content is taller than
-    the real screen is skipped, since the system would cut the window down."""
+    that cap the height on purpose), it is skipped if the screen cut it down."""
     module_name, make, _ = DIALOGS[name]
     module = importlib.import_module(module_name)
     _use_font(monkeypatch, module, font)
     window = make(module, owner)
     settle(window, 300)
     if fits_the_screen:
-        _skip_if_taller_than_the_screen(window)
+        _skip_if_the_screen_cut_it(window)
     return window
 
 
@@ -242,7 +248,7 @@ def test_a_very_long_transcript_title_does_not_push_the_buttons_out(owner, monke
     _use_font(monkeypatch, module, font)
     window = module.DeleteTranscriptDialog(owner, LONGER_TITLE, _nothing)
     settle(window, 300)
-    _skip_if_taller_than_the_screen(window)
+    _skip_if_the_screen_cut_it(window)
     try:
         assert _past_the_window(window) == {}
         assert window.winfo_height() >= window.winfo_reqheight()

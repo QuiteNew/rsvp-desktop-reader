@@ -21,16 +21,24 @@ from tk_helpers import settle
 SCALES = [1.0, 1.5, 2.0]
 SCALE_IDS = ["100%", "150%", "200%"]
 
-# The screen's real height, taken before any test swaps the method out. Windows
-# does not make a window taller than the screen, so a test that reads back the
-# height of a window on screen can only do that when the window fits.
+# The screen's real size, taken before any test swaps the methods out. A system
+# may cut a window down to the screen, and then there is nothing to check.
 _REAL_SCREEN_HEIGHT = tkinter.Misc.winfo_screenheight
 _REAL_SCREEN_WIDTH = tkinter.Misc.winfo_screenwidth
 
 
-def _skip_if_taller_than_the_screen(window):
-    if window.winfo_reqheight() > _REAL_SCREEN_HEIGHT(window):
-        pytest.skip("the screen is too short to show this window at this scale")
+def _skip_if_cut_short(window, needed):
+    """Skip when the window needs to be taller than the screen and really did
+    come out shorter than that. Where the system lets a window run past the
+    screen, which Windows can, the test goes on and checks it."""
+    if _REAL_SCREEN_HEIGHT(window) < needed > window.winfo_height():
+        pytest.skip("the screen cut this window short, so it can't be checked here")
+
+
+def _skip_if_cut_narrow(window, needed):
+    """The same for the width."""
+    if _REAL_SCREEN_WIDTH(window) < needed > window.winfo_width():
+        pytest.skip("the screen cut this window narrow, so it can't be checked here")
 
 
 @pytest.fixture
@@ -49,11 +57,13 @@ def owner(root, wait_until_shown):
 
 
 @pytest.fixture(autouse=True)
-def tall_screen(monkeypatch):
+def huge_screen(monkeypatch):
     """The tests of the uncapped size must not depend on the screen they run on,
-    which on a small or high-DPI one is shorter than a popup. The tests of the
-    cap set a short screen of their own over this one."""
+    which on a small or high-DPI one is smaller than a popup. The app caps a
+    popup at the screen size Tk reports, so it is told the screen is huge. The
+    tests of the cap set a small screen of their own over this one."""
     monkeypatch.setattr(tkinter.Misc, "winfo_screenheight", lambda self: 100000)
+    monkeypatch.setattr(tkinter.Misc, "winfo_screenwidth", lambda self: 100000)
 
 
 def _window_scale(window) -> float:
@@ -144,8 +154,7 @@ def test_a_minimum_height_keeps_a_small_popup_from_shrinking(owner, scaling, sca
         settle(window, 100)
         assert height == 250
         assert window.winfo_reqheight() < round(250 * _window_scale(window)), "the minimum is what sets the height"
-        if round(250 * _window_scale(window)) > _REAL_SCREEN_HEIGHT(window):
-            pytest.skip("the screen is too short to show this window at this scale")
+        _skip_if_cut_short(window, round(250 * _window_scale(window)))
         assert window.winfo_height() == round(250 * _window_scale(window))
         assert _inside(window, close)
     finally:
@@ -160,7 +169,7 @@ def test_a_minimum_height_gives_way_to_taller_content(owner, scaling, scale):
         height = size_to_content(window, 320, min_height=100)
         settle(window, 100)
         assert height > 100
-        _skip_if_taller_than_the_screen(window)
+        _skip_if_cut_short(window, window.winfo_reqheight())
         assert 0 <= window.winfo_height() - window.winfo_reqheight() <= math.ceil(_window_scale(window)) + 1
         assert _inside(window, close)
     finally:
@@ -189,8 +198,7 @@ def test_a_popup_with_a_line_wider_than_it_grows_when_asked_to(owner, scaling, s
         assert window.winfo_reqwidth() > round(320 * factor), "the line really is wider than 320"
         size_to_content(window, 320, widen=True)
         settle(window, 100)
-        if window.winfo_reqwidth() > _REAL_SCREEN_WIDTH(window):
-            pytest.skip("the screen is too narrow to show this window at this scale")
+        _skip_if_cut_narrow(window, window.winfo_reqwidth())
         assert window.winfo_width() >= window.winfo_reqwidth()
     finally:
         window.destroy()
@@ -207,8 +215,7 @@ def test_growing_the_width_stops_at_the_width_of_the_screen(owner, scaling, monk
         monkeypatch.setattr(tkinter.Misc, "winfo_screenwidth", lambda self: round(350 * _window_scale(self)))
         size_to_content(window, 320, widen=True)
         settle(window, 100)
-        if round(350 * factor) > _REAL_SCREEN_WIDTH(window):
-            pytest.skip("the screen is too narrow to show this window at this scale")
+        _skip_if_cut_narrow(window, round(350 * factor))
         assert window.winfo_width() == round(350 * factor)
         assert window.winfo_reqwidth() > window.winfo_width(), "the line really is wider than the screen"
     finally:
