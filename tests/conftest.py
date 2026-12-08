@@ -20,7 +20,7 @@ test_storage.py's check that the default sits under the home directory still
 sees the real value.
 
 It also switches on the limit on Windows handles for the whole run, see
-handle_budget.py.
+handle_budget.py, and loads the fonts the app ships, see app_fonts.py.
 
 It also holds the fixtures the GUI tests share. See each one for why it's
 there:
@@ -41,6 +41,7 @@ from pathlib import Path
 
 import pytest
 
+import app_fonts
 import core.settings_store as settings_store
 import core.transcript_store as transcript_store
 from handle_budget import HandleBudget
@@ -62,6 +63,9 @@ _FALLBACK_LOCATION_NAMES = (
 # The redirect in place for this run: (safe folder, the values it replaced).
 _redirect = {}
 
+# Takes the app's fonts out again at the end of the run.
+_unload_fonts = []
+
 
 def pytest_configure(config):
     """Point the default data location at a fresh temp folder before pytest
@@ -72,10 +76,14 @@ def pytest_configure(config):
     for mod, name in _FALLBACK_LOCATION_NAMES:
         setattr(mod, name, safe_dir)
     config.pluginmanager.register(HandleBudget(), "handle_budget")
+    _unload_fonts.append(app_fonts.load())
 
 
 def pytest_unconfigure(config):
-    """Put the real locations back and remove the temp folder."""
+    """Put the real locations back, remove the temp folder and unload the
+    fonts."""
+    while _unload_fonts:
+        _unload_fonts.pop()()
     for mod, name, value in _redirect.get("originals", []):
         setattr(mod, name, value)
     if "safe_dir" in _redirect:
