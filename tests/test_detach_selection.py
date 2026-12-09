@@ -23,7 +23,7 @@ import json
 import pytest
 
 from core.transcript_store import TranscriptStore
-from tk_helpers import click, click_button, settle
+from tk_helpers import click, click_button, press_key, settle
 
 WORD_LIST = [f"w{number}" for number in range(400)]
 WORDS = " ".join(WORD_LIST)
@@ -142,13 +142,6 @@ def _give_keyboard(window):
     """Put the keyboard on the window itself, as a person clicking into it would."""
     window.focus_force()
     settle(window, 100)
-
-
-def _press(widget, key):
-    """Send a key to the widget that has the keyboard, or to `widget` if none
-    has, the way a real key press arrives."""
-    (widget.focus_get() or widget).event_generate(f"<{key}>")
-    settle(widget, 60)
 
 
 def _start(window, paused=True):
@@ -281,13 +274,13 @@ def test_escape_closes_the_menu_and_does_nothing_else(book):
     _right_click(app)
     assert _menu_open(app)
 
-    _press(app, "Escape")
+    press_key(app, "Escape")
 
     assert not _menu_open(app)
     assert app.canvas._selection_previews == []
     assert app.canvas.reader_display.session is None
     assert _inner(app).tag_ranges("sel"), "the selection is still there"
-    _press(app, "Escape")  # with no menu open it is just an Escape in the edit box
+    press_key(app, "Escape")  # with no menu open it is just an Escape in the edit box
     assert app.canvas._input_currently_shown
     _right_click(app)
     assert _menu_open(app), "and the menu can be opened again"
@@ -328,7 +321,7 @@ def test_the_menu_is_rebuilt_for_each_new_selection(book):
     _select(app, 0, 10)
     _right_click(app)
     popup = app.canvas.input_view._selection_menu
-    _press(app, "Escape")
+    press_key(app, "Escape")
     second = _select(app, 20, 10)
 
     _right_click(app)
@@ -457,35 +450,35 @@ def test_every_reading_key_reaches_its_action(preview, monkeypatch):
     _start(window, paused=False)
     assert _pause_label(window) == RUNNING
 
-    _press(window, "space")
+    press_key(window, "space")
     assert _pause_label(window) == PAUSED
-    _press(window, "space")
+    press_key(window, "space")
     assert _pause_label(window) == RUNNING
-    _press(window, "space")
+    press_key(window, "space")
     assert _pause_label(window) == PAUSED
 
     start = _index(window)
     step = window.skip_word_count
-    _press(window, "Right")
+    press_key(window, "Right")
     assert _index(window) == start + step
-    _press(window, "Left")
+    press_key(window, "Left")
     assert _index(window) == start
 
     for key in ("r", "R"):
-        _press(window, "Right")
+        press_key(window, "Right")
         assert _index(window) > start
-        _press(window, key)
+        press_key(window, key)
         assert _pause_label(window) == RUNNING, key
         assert _index(window) <= 1, f"{key} should start again from the first word"
-        _press(window, "space")
+        press_key(window, "space")
         assert _pause_label(window) == PAUSED
 
     for key in ("c", "C"):
         before = len(centred)
-        _press(window, key)
+        press_key(window, key)
         assert len(centred) == before + 1, key
 
-    _press(window, "Escape")
+    press_key(window, "Escape")
     assert window.input_view.winfo_manager() == "pack", "Esc is Stop: back to the edit box"
     assert window.reader_display.winfo_manager() == ""
     assert app.callback_errors == []
@@ -500,7 +493,7 @@ def test_the_keys_are_just_typing_while_the_edit_box_has_the_keyboard(preview, m
     settle(window, 100)
 
     for key in ("r", "R", "c", "C", "space", "Left", "Right", "Escape"):
-        _press(window, key)
+        press_key(window, key)
 
     assert "rRcC " in window.input_view.get_text(), "the letters and the space were typed"
     assert window.reader_display.session is None and centred == []
@@ -513,7 +506,7 @@ def test_the_keys_still_work_when_no_widget_reports_having_the_keyboard(preview,
     _start(window, paused=False)
     monkeypatch.setattr(window, "focus_get", lambda: None)
 
-    _press(window, "space")
+    press_key(window, "space")
 
     assert _pause_label(window) == PAUSED, "with no text box to type in, nothing holds the keys back"
     assert app.callback_errors == []
@@ -527,7 +520,7 @@ def test_the_keys_work_straight_after_start_reading_was_clicked_from_the_edit_bo
     click_button(window.input_view.start_button)
     settle(window, 300)
     assert _pause_label(window) == RUNNING
-    _press(window, "space")
+    press_key(window, "space")
 
     assert _pause_label(window) == PAUSED, "the keyboard moved off the hidden box, so the space paused"
     assert app.callback_errors == []
@@ -536,10 +529,10 @@ def test_the_keys_work_straight_after_start_reading_was_clicked_from_the_edit_bo
 def test_esc_stops_the_reading_and_brings_back_the_edit_box_with_its_text(preview):
     app, transcript, window, chosen = preview
     _start(window, paused=False)
-    _press(window, "Right")
+    press_key(window, "Right")
     text = window.input_view.get_text()
 
-    _press(window, "Escape")
+    press_key(window, "Escape")
 
     assert window.reader_display.session is None
     assert window.input_view.winfo_manager() == "pack"
@@ -693,14 +686,14 @@ def test_nothing_done_in_the_window_reaches_the_transcript(preview, tmp_path):
     saved_before = _saved_entry(app, tmp_path, transcript)
 
     _start(window, paused=False)
-    _press(window, "space")
-    _press(window, "Right")
+    press_key(window, "space")
+    press_key(window, "Right")
     click_button(window.toolbar.skip_forward_button)
     click_button(window.toolbar.restart_button)
     settle(window, 800)
     for key in ("b", "B", "Up", "Down", "f", "F"):  # the main window's keys, which this one doesn't have
-        _press(window, key)
-    _press(window, "Escape")
+        press_key(window, key)
+    press_key(window, "Escape")
     inner = window.input_view.textbox._textbox
     inner.insert("end", " one more")
     _start(window, paused=False)
@@ -740,13 +733,13 @@ def test_two_windows_each_have_their_own_keyboard_and_reading(book):
     _start(second, paused=False)
 
     _give_keyboard(first)
-    _press(first, "space")
+    press_key(first, "space")
     assert _pause_label(first) == PAUSED
     assert _pause_label(second) == RUNNING, "the other one went on"
     standing = _index(first)
 
     _give_keyboard(second)
-    _press(second, "Right")
+    press_key(second, "Right")
     settle(second, 60)
     assert _index(first) == standing, "a key in one doesn't move the other"
     assert _index(second) >= second.skip_word_count

@@ -16,7 +16,7 @@ import pytest
 import tkinter
 
 from gui.theme import SCREEN_ROOM_PX, size_to_content
-from tk_helpers import settle
+from tk_helpers import button_with_text, settle
 
 SCALES = [1.0, 1.5, 2.0]
 SCALE_IDS = ["100%", "150%", "200%"]
@@ -257,21 +257,14 @@ def _chunking(owner, transcript=None):
     return window
 
 
-def _button(window, text):
-    from tk_helpers import all_widgets
-
-    (button,) = [w for w in all_widgets(window) if isinstance(w, ctk.CTkButton) and w.cget("text") == text]
-    return button
-
-
 @pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
 def test_the_chunking_window_fits_its_content_with_its_buttons_in_view(owner, scaling, scale):
     scaling(scale)
     window = _chunking(owner)
     try:
         assert 0 <= window.winfo_height() - window.winfo_reqheight() <= math.ceil(_window_scale(window)) + 1
-        assert _inside(window, _button(window, "Apply"))
-        assert _inside(window, _button(window, "Close"))
+        assert _inside(window, button_with_text(window, "Apply"))
+        assert _inside(window, button_with_text(window, "Close"))
     finally:
         window.destroy()
 
@@ -284,7 +277,7 @@ def test_the_chunking_window_on_a_short_screen_keeps_close_and_apply(owner, scal
     try:
         assert window.winfo_height() == round((500 - SCREEN_ROOM_PX) * _window_scale(window))
         assert window.winfo_reqheight() > window.winfo_height()
-        assert _inside(window, _button(window, "Apply"))
-        assert _inside(window, _button(window, "Close"))
+        assert _inside(window, button_with_text(window, "Apply"))
+        assert _inside(window, button_with_text(window, "Close"))
     finally:
         window.destroy()

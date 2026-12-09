@@ -19,12 +19,11 @@ how big the screen they run on is: on a screen that is short for its scaling
 (1440 x 810 at 200%, for one) the Words per group slider was cut off and the
 click on it landed at the far left, which read "2 words" whatever the test set.
 """
-import customtkinter as ctk
 import pytest
 
 from core.settings_store import CHUNK_SIZE_RANGE
 from gui.components.chunking_settings_window import TARGET_CURRENT, TARGET_DEFAULTS, ChunkingSettingsWindow
-from tk_helpers import all_widgets, click_button, settle
+from tk_helpers import button_with_text, click_button, settle
 
 WORDS = " ".join(f"w{number}" for number in range(120))
 
@@ -60,11 +59,6 @@ def open_book(tmp_path, open_real_app):
         assert app.callback_errors == []
 
 
-def _button(window, text):
-    (button,) = [w for w in all_widgets(window) if isinstance(w, ctk.CTkButton) and w.cget("text") == text]
-    return button
-
-
 def _apply_in_the_chunking_window(app, target, enabled, size):
     """Open Settings, click Configure chunking, set the window up and click
     Apply, which closes the chunking window. Then close Settings with its Close
@@ -74,7 +68,7 @@ def _apply_in_the_chunking_window(app, target, enabled, size):
     settings = app._settings_window
     settings.tabview.set("Defaults")
     settle(settings, 100)
-    click_button(_button(settings, "Configure chunking…"))
+    click_button(button_with_text(settings, "Configure chunking…"))
     settle(app, 300)
     (window,) = [w for w in settings.winfo_children() if isinstance(w, ChunkingSettingsWindow)]
 
@@ -89,11 +83,11 @@ def _apply_in_the_chunking_window(app, target, enabled, size):
     slider._canvas.event_generate("<Button-1>", x=min(width - 1, round((size - low) / (high - low) * width)), y=5)
     settle(window, 60)
     assert window.size_label.cget("text") == f"{size} words"
-    click_button(_button(window, "Apply"))
+    click_button(button_with_text(window, "Apply"))
     settle(app, 200)
     assert not window.winfo_exists(), "Apply closes the chunking window"
 
-    click_button(_button(settings, "Close"))
+    click_button(button_with_text(settings, "Close"))
     settle(app, 200)
     assert not settings.winfo_exists()
 

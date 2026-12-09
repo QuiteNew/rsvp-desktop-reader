@@ -17,13 +17,12 @@ screen they run on is: on a screen that is short for its scaling (1440 x 810 at
 200%, for one) the Back to automatic button was cut off and clicking it did
 nothing."""
 
-import customtkinter as ctk
 import pytest
 
 import core.settings_store as settings_store
 from gui.components.speaker_cues_window import SpeakerCuesWindow
 
-from tk_helpers import all_widgets, click_button, settle
+from tk_helpers import button_with_text, click_button, settle
 
 TEXT = "Ann: hi there\nBob: hello you\nCat: just once\nAnn: and so\nBob: we go"
 AUTO_STARTS = (0, 3, 9, 12)
@@ -61,11 +60,6 @@ def _open(app, transcript):
     settle(app, 200)
 
 
-def _button(window, text):
-    (button,) = [w for w in all_widgets(window) if isinstance(w, ctk.CTkButton) and w.cget("text") == text]
-    return button
-
-
 def _open_the_window(app):
     """Open Settings and click Configure speaker cues on its Defaults tab.
     Hands back Settings and the new window."""
@@ -74,7 +68,7 @@ def _open_the_window(app):
     settings = app._settings_window
     settings.tabview.set("Defaults")
     settle(settings, 100)
-    click_button(_button(settings, "Configure speaker cues\u2026"))
+    click_button(button_with_text(settings, "Configure speaker cues\u2026"))
     settle(app, 300)
     (window,) = [w for w in settings.winfo_children() if isinstance(w, SpeakerCuesWindow)]
     assert window.winfo_height() >= window.winfo_reqheight(), "the window is cut off, so its controls cannot be clicked"
@@ -86,7 +80,7 @@ def _apply_and_close(app, settings, window):
     click_button(window.apply_button)
     settle(app, 200)
     assert not window.winfo_exists(), "Apply closes the Speaker cues window"
-    click_button(_button(settings, "Close"))
+    click_button(button_with_text(settings, "Close"))
     settle(app, 200)
     assert not settings.winfo_exists()
 

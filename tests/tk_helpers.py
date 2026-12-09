@@ -130,6 +130,27 @@ def click_switch(switch, wait=60):
     settle(switch, wait)
 
 
+def button_with_text(window, text, tab=None):
+    """The one CustomTkinter button in a window with this text. It fails when
+    there is none or more than one, so a test can't press the wrong button by
+    accident. Pass tab when the window has a tab view and the same text turns
+    up on several tabs (every tab has its own "Reset to Original Defaults")."""
+    import customtkinter as ctk
+
+    where = window.tabview.tab(tab) if tab else window
+    found = [w for w in all_widgets(where) if isinstance(w, ctk.CTkButton) and w.cget("text") == text]
+    assert len(found) == 1, f"{len(found)} buttons say {text!r}, expected one"
+    return found[0]
+
+
+def press_key(window, key):
+    """Send a key to the widget that has the keyboard, or to the window if none
+    has it, the way a real key press arrives. Then give Tk a moment to act on
+    it."""
+    (window.focus_get() or window).event_generate(f"<{key}>")
+    settle(window, 60)
+
+
 def settings_window(owner, **given):
     """A Settings window built straight from the default settings, with
     callbacks that do nothing in place of the app. Pass anything a test needs

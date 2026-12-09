@@ -23,7 +23,7 @@ import pytest
 import tkinter
 
 from gui.theme import SCREEN_ROOM_PX
-from tk_helpers import all_widgets, settle
+from tk_helpers import all_widgets, button_with_text, settle
 
 # The screen's real size, taken before any test swaps the methods out. A system
 # may cut a window down to the screen, and then there is nothing to check.
@@ -158,11 +158,6 @@ def _factor(window) -> float:
     return window._get_window_scaling()
 
 
-def _button(window, text):
-    (button,) = [w for w in all_widgets(window) if isinstance(w, ctk.CTkButton) and w.cget("text") == text]
-    return button
-
-
 def _past_the_window(window):
     """Every widget in the window that reaches over its right or bottom edge,
     with how far, in screen pixels."""
@@ -213,7 +208,7 @@ def test_every_button_is_in_view(name, owner, monkeypatch, conditions):
     window = _open(name, owner, monkeypatch, conditions)
     try:
         for text in BUTTONS[name]:
-            button = _button(window, text)
+            button = button_with_text(window, text)
             assert button.winfo_ismapped(), text
             assert button.winfo_rooty() + button.winfo_height() <= window.winfo_rooty() + window.winfo_height(), text
             assert button.winfo_rootx() + button.winfo_width() <= window.winfo_rootx() + window.winfo_width(), text
@@ -253,7 +248,7 @@ def test_a_very_long_transcript_title_does_not_push_the_buttons_out(owner, monke
         assert _past_the_window(window) == {}
         assert window.winfo_height() >= window.winfo_reqheight()
         for text in ("Cancel", "Delete"):
-            assert _button(window, text).winfo_ismapped()
+            assert button_with_text(window, text).winfo_ismapped()
     finally:
         window.destroy()
 
@@ -272,7 +267,7 @@ def test_on_a_short_screen_the_buttons_stay_and_the_window_stays_on_it(name, own
     try:
         assert window.winfo_height() == round((260 - SCREEN_ROOM_PX) * _factor(window))
         for text in BUTTONS[name]:
-            button = _button(window, text)
+            button = button_with_text(window, text)
             assert button.winfo_rooty() + button.winfo_height() <= window.winfo_rooty() + window.winfo_height(), text
     finally:
         window.destroy()

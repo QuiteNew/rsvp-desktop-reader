@@ -18,7 +18,7 @@ import pytest
 
 from core.transcript_store import TranscriptStore
 from gui.components.bookmarks_popover import BookmarksPopover
-from tk_helpers import click_button, settle
+from tk_helpers import click_button, press_key, settle
 
 WORDS = " ".join(f"w{number}" for number in range(400))
 PAUSED = "▶"
@@ -68,13 +68,6 @@ def detached(tmp_path, open_real_app):
         yield app, transcript, window
 
 
-def _press(window, key):
-    """Send a key to the widget that has the keyboard, or the window if none
-    has, the way a real key press arrives."""
-    (window.focus_get() or window).event_generate(f"<{key}>")
-    settle(window, 60)
-
-
 def _index(window):
     return window.reader_display.session.index
 
@@ -91,54 +84,54 @@ def test_every_reading_key_reaches_its_action(detached, monkeypatch):
     centred = []
     monkeypatch.setattr(window.reader_display, "center_pan", lambda: centred.append(True))
 
-    _press(window, "space")
+    press_key(window, "space")
     assert transcript.is_paused is False and _pause_label(window) == RUNNING
-    _press(window, "space")
+    press_key(window, "space")
     assert transcript.is_paused is True and _pause_label(window) == PAUSED
 
     start = _index(window)
     step = window.skip_word_count
-    _press(window, "Right")
+    press_key(window, "Right")
     assert _index(window) == start + step
     assert transcript.position == start + step, "the place is saved"
     assert window.scrub_bar.slider.get() == start + step, "and the scrubber follows"
-    _press(window, "Left")
+    press_key(window, "Left")
     assert _index(window) == start
     assert transcript.position == start
 
     wpm = transcript.wpm
-    _press(window, "Up")
+    press_key(window, "Up")
     assert transcript.wpm == wpm + 10
     assert window.reader_display.session.wpm == wpm + 10
-    _press(window, "Down")
+    press_key(window, "Down")
     assert transcript.wpm == wpm
 
     for key in ("b", "B"):
-        _press(window, key)
+        press_key(window, key)
         assert [b.index for b in transcript.bookmarks] == [start], key
         assert window.scrub_bar._bookmark_indices == [start], "the scrubber shows the tick"
-        _press(window, key)
+        press_key(window, key)
         assert transcript.bookmarks == [], key
         assert window.scrub_bar._bookmark_indices == []
 
     for key in ("r", "R"):
-        _press(window, "Right")
+        press_key(window, "Right")
         assert _index(window) > start
-        _press(window, key)
+        press_key(window, key)
         assert transcript.is_paused is False, key
         assert _pause_label(window) == RUNNING
         assert _index(window) <= 1, f"{key} should start again from the first word"
         assert transcript.position <= 1
-        _press(window, "space")
+        press_key(window, "space")
         assert transcript.is_paused is True
 
     for key in ("c", "C"):
         before = len(centred)
-        _press(window, key)
+        press_key(window, key)
         assert len(centred) == before + 1, key
 
     assert transcript.is_stopped is False
-    _press(window, "Escape")
+    press_key(window, "Escape")
     assert transcript.is_stopped is True
     assert window.input_view.winfo_manager() != "", "Esc is Stop: back to the edit box"
     assert window.reader_display.winfo_manager() == ""
@@ -154,10 +147,10 @@ def test_the_keys_move_this_windows_transcript_while_another_is_open_in_the_main
     other_before = (other.position, other.is_paused, other.wpm, other.bookmarks)
     start = _index(window)
 
-    _press(window, "Right")
-    _press(window, "Up")
-    _press(window, "b")
-    _press(window, "space")
+    press_key(window, "Right")
+    press_key(window, "Up")
+    press_key(window, "b")
+    press_key(window, "space")
 
     assert transcript.position == start + window.skip_word_count
     assert transcript.wpm == 310 and transcript.is_paused is False
@@ -165,7 +158,7 @@ def test_the_keys_move_this_windows_transcript_while_another_is_open_in_the_main
     assert (other.position, other.is_paused, other.wpm, other.bookmarks) == other_before
     assert app.canvas.reader_display.session.index == 0
     assert app.footer.wpm_slider.get() == other.wpm, "the footer belongs to the transcript open in the main window"
-    _press(window, "space")
+    press_key(window, "space")
 
 
 ALL_KEYS = ("space", "r", "R", "b", "B", "c", "C", "Left", "Right", "Up", "Down", "Escape")
@@ -189,7 +182,7 @@ def test_the_keys_are_just_typing_while_the_edit_box_has_the_keyboard(tmp_path, 
 
         before = everything()
         for key in ALL_KEYS:
-            _press(window, key)
+            press_key(window, key)
             assert everything() == before, key
 
         assert window.get_draft_text().strip().endswith("rRbBcC"), "the letters went into the box"
@@ -211,7 +204,7 @@ def test_with_nothing_started_the_keys_have_nothing_to_act_on(tmp_path, open_rea
         before = (transcript.is_paused, transcript.is_stopped, transcript.position, transcript.bookmarks)
 
         for key in ("space", "Left", "Right", "r", "b", "c", "Escape"):
-            _press(window, key)
+            press_key(window, key)
 
         assert (transcript.is_paused, transcript.is_stopped, transcript.position, transcript.bookmarks) == before
         assert window.get_draft_text().strip() == "my notes so far"
@@ -260,7 +253,7 @@ def test_the_skip_buttons_follow_the_skip_setting_while_the_window_is_open(detac
     click_button(window.toolbar.skip_forward_button)
     settle(window, 60)
     assert _index(window) == 25 and transcript.position == 25
-    _press(window, "Right")
+    press_key(window, "Right")
     assert _index(window) == 50, "the keys use the same setting"
     click_button(window.toolbar.skip_back_button)
     settle(window, 60)
@@ -304,8 +297,8 @@ def test_pause_on_skip_decides_whether_a_skip_leaves_the_reading_paused(detached
 
 def test_the_restart_button_starts_again_from_the_first_word(detached):
     app, transcript, window = detached
-    _press(window, "Right")
-    _press(window, "Right")
+    press_key(window, "Right")
+    press_key(window, "Right")
     assert _index(window) == 2 * window.skip_word_count
 
     click_button(window.toolbar.restart_button)
@@ -360,7 +353,7 @@ def test_esc_stops_the_reading_and_shows_the_edit_box(detached):
     app, transcript, window = detached
     click_button(window.toolbar.pause_button)  # reading, so there are words to count
     settle(window, 700)
-    _press(window, "Right")
+    press_key(window, "Right")
     click_button(window.toolbar.pause_button)
     settle(window, 60)
     assert transcript.is_paused is True, "paused when it is stopped, so that a leftover pause would show"
@@ -371,7 +364,7 @@ def test_esc_stops_the_reading_and_shows_the_edit_box(detached):
     assert transcript.total_words_read == 0
     _give_keyboard(window)
 
-    _press(window, "Escape")
+    press_key(window, "Escape")
 
     assert transcript.is_stopped is True
     assert transcript.position == 0 and transcript.is_paused is False

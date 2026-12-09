@@ -14,7 +14,7 @@ import pytest
 
 from core.settings_store import BOTTOM_BAND_HEIGHT_RANGE, SIDEBAR_WIDTH_RANGE, SettingsStore
 from gui.components.bookmarks_popover import BookmarksPopover
-from tk_helpers import click_button, settle
+from tk_helpers import click_button, press_key, settle
 
 WORDS = " ".join(f"w{number}" for number in range(400))
 PAUSED = "▶"
@@ -45,14 +45,6 @@ def reading(tmp_path, open_real_app):
         yield app, transcript
 
 
-def _press(app, key, target=None):
-    """Send a key to the widget that has the keyboard, or the window if none
-    has, the way a real key press arrives."""
-    target = target or app.focus_get() or app
-    target.event_generate(f"<{key}>")
-    settle(app, 60)
-
-
 def _index(app):
     return app.canvas.reader_display.session.index
 
@@ -69,55 +61,55 @@ def test_every_reading_key_reaches_its_action(reading, monkeypatch):
     centred = []
     monkeypatch.setattr(app.canvas.reader_display, "center_pan", lambda: centred.append(True))
 
-    _press(app, "space")
+    press_key(app, "space")
     assert transcript.is_paused is False and _pause_label(app) == RUNNING
-    _press(app, "space")
+    press_key(app, "space")
     assert transcript.is_paused is True and _pause_label(app) == PAUSED
 
     start = _index(app)
-    _press(app, "Right")
+    press_key(app, "Right")
     assert _index(app) > start
-    _press(app, "Left")
+    press_key(app, "Left")
     assert _index(app) == start
 
     wpm = transcript.wpm
-    _press(app, "Up")
+    press_key(app, "Up")
     assert transcript.wpm == wpm + 10
     assert app.footer.wpm_slider.get() == wpm + 10, "the footer follows"
-    _press(app, "Down")
+    press_key(app, "Down")
     assert transcript.wpm == wpm
 
     for key in ("b", "B"):
-        _press(app, key)
+        press_key(app, key)
         assert [b.index for b in transcript.bookmarks] == [start], key
-        _press(app, key)
+        press_key(app, key)
         assert transcript.bookmarks == [], key
 
     for key in ("r", "R"):
-        _press(app, "Right")
+        press_key(app, "Right")
         assert _index(app) > start
-        _press(app, key)
+        press_key(app, key)
         assert transcript.is_paused is False, key
         assert _index(app) <= 1, f"{key} should start again from the first word"
-        _press(app, "space")
+        press_key(app, "space")
         assert transcript.is_paused is True
 
     for key in ("c", "C"):
         before = len(centred)
-        _press(app, key)
+        press_key(app, key)
         assert len(centred) == before + 1, key
 
     for key in ("f", "F"):
         assert app._focus_mode is False
-        _press(app, key)
+        press_key(app, key)
         assert app._focus_mode is True, key
         assert app.list_body.winfo_manager() == "", "the sidebar is hidden"
-        _press(app, key)
+        press_key(app, key)
         assert app._focus_mode is False, key
         assert app.list_body.winfo_manager() != ""
 
     assert transcript.is_stopped is False
-    _press(app, "Escape")
+    press_key(app, "Escape")
     assert transcript.is_stopped is True
     assert app.canvas._input_currently_shown, "Esc is Stop: back to the edit box"
 
@@ -128,13 +120,13 @@ def test_the_keys_do_nothing_with_no_transcript_open(tmp_path, open_real_app):
         settle(app, 100)
 
         for key in ("space", "Left", "Right", "Up", "Down", "r", "b", "c", "Escape"):
-            _press(app, key)
+            press_key(app, key)
 
         assert app.store.transcripts == []
         assert app._current_transcript is None
-        _press(app, "f")
+        press_key(app, "f")
         assert app._focus_mode is True, "focus mode doesn't need a transcript"
-        _press(app, "f")
+        press_key(app, "f")
 
 
 ALL_KEYS = ("space", "r", "R", "f", "F", "b", "B", "c", "C", "Left", "Right", "Up", "Down", "Escape")
@@ -154,7 +146,7 @@ def test_the_keys_are_just_typing_while_a_search_box_has_the_keyboard(reading, m
     app, transcript = reading
     centred = []
     monkeypatch.setattr(app.canvas.reader_display, "center_pan", lambda: centred.append(True))
-    _press(app, "Right")  # off the first word, so that Left would show
+    press_key(app, "Right")  # off the first word, so that Left would show
     assert _index(app) > 0
     entry = app.list_body._search_box._entry
     entry.focus_force()
@@ -163,7 +155,7 @@ def test_the_keys_are_just_typing_while_a_search_box_has_the_keyboard(reading, m
     before = _everything_a_key_can_change(app, transcript, centred)
 
     for key in ALL_KEYS:
-        _press(app, key)
+        press_key(app, key)
         assert _everything_a_key_can_change(app, transcript, centred) == before, key
 
     assert entry.get() == " rRfFbBcC", "the letters went into the box"
@@ -185,7 +177,7 @@ def test_the_keys_are_just_typing_while_the_edit_box_has_the_keyboard(tmp_path, 
         before = _everything_a_key_can_change(app, transcript, centred)
 
         for key in ALL_KEYS:
-            _press(app, key)
+            press_key(app, key)
             assert _everything_a_key_can_change(app, transcript, centred) == before, key
 
         assert app.canvas.input_view.get_text().strip() == "rRfFbBcC"
@@ -205,7 +197,7 @@ def test_the_pause_restart_maximize_and_bookmark_buttons_do_what_they_say(readin
     assert transcript.is_paused is True and _pause_label(app) == PAUSED
 
     start = _index(app)
-    _press(app, "Right")
+    press_key(app, "Right")
     assert _index(app) > start
     click_button(toolbar.restart_button)
     settle(app, 60)
