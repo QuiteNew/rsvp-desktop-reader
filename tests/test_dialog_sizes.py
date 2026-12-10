@@ -158,6 +158,26 @@ def _factor(window) -> float:
     return window._get_window_scaling()
 
 
+def _what_it_looks_like(window):
+    """For a failed check that a button is on screen: whether the window itself
+    was hidden at that moment, where CustomTkinter's own hide and show of a
+    window on Windows had got to, and whether settle() really ran its wait.
+    A button counts as not shown when the whole window is hidden, and the other
+    checks of that test can't tell the two apart."""
+    try:
+        alpha = window.attributes("-alpha")
+    except tkinter.TclError:
+        alpha = "unknown"
+    buttons = {text: button_with_text(window, text).winfo_ismapped() for text in ("Cancel", "Delete")}
+    return (
+        f"The dialog's state is {window.state()!r}, viewable {window.winfo_viewable()}, "
+        f"mapped {window.winfo_ismapped()}, alpha {alpha}. "
+        f"CustomTkinter's title bar routine is running: "
+        f"{getattr(window, '_windows_set_titlebar_color_called', 'not on this system')}. "
+        f"Buttons mapped: {buttons}. Last settle(): {settle.last}."
+    )
+
+
 def _past_the_window(window):
     """Every widget in the window that reaches over its right or bottom edge,
     with how far, in screen pixels."""
@@ -248,7 +268,7 @@ def test_a_very_long_transcript_title_does_not_push_the_buttons_out(owner, monke
         assert _past_the_window(window) == {}
         assert window.winfo_height() >= window.winfo_reqheight()
         for text in ("Cancel", "Delete"):
-            assert button_with_text(window, text).winfo_ismapped()
+            assert button_with_text(window, text).winfo_ismapped(), _what_it_looks_like(window)
     finally:
         window.destroy()
 

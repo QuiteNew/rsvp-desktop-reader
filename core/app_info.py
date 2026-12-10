@@ -15,7 +15,7 @@ submitted, so if the docs site ever moves, this and the Store listing both
 need the new one."""
 
 APP_NAME = "RSVP Reader"
-APP_VERSION = "4.4.0"
+APP_VERSION = "4.4.1"
 REPO_URL = "https://github.com/QuiteNew/rsvp-desktop-reader"
 PRIVACY_URL = "https://quitenew.github.io/rsvp-desktop-reader/privacy/"
 LICENSE_NAME = "MIT"

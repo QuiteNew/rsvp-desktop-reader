@@ -290,10 +290,14 @@ rsvp-desktop-reader/
 ├── licenses/                # Third-party license texts nothing installed carries: the Roboto font's, and those of the code built into Python
 ├── tests/                   # Automated test suite: the core engine, and the GUI through its real windows
 │   ├── conftest.py          # Shared fixtures: a real app with its data in a temp folder, a Tk root, scaling
-│   ├── tk_helpers.py        # Shared helpers for driving Tk: settle, real clicks, finding widgets
+│   ├── tk_helpers.py        # Shared helpers for driving Tk: settle, real clicks, key presses, finding widgets and buttons
 │   ├── edit_box_helpers.py  # Shared helpers for the edit box tests: the clipboard and Tk's real main loop
+│   ├── app_fonts.py         # Loads the fonts the app ships, so the tests measure text with the real ones
+│   ├── ctk_timers.py        # Cancels CustomTkinter's own leftover timers, so the run prints no stray errors
+│   ├── handle_budget.py     # Counts the Windows handles the whole run holds and fails it before they run out
 │   ├── test_about_privacy_link.py
 │   ├── test_adding_a_transcript.py
+│   ├── test_app_fonts.py
 │   ├── test_app_info.py
 │   ├── test_bold_family.py
 │   ├── test_bold_spans.py
@@ -308,6 +312,7 @@ rsvp-desktop-reader/
 │   ├── test_colors.py
 │   ├── test_context_ribbon.py
 │   ├── test_context_ribbon_scaling.py
+│   ├── test_ctk_timers.py
 │   ├── test_damaged_files.py
 │   ├── test_data_bundle.py
 │   ├── test_default_window_widths.py
@@ -316,6 +321,7 @@ rsvp-desktop-reader/
 │   ├── test_detach_selection_chunking.py
 │   ├── test_detached_routing.py
 │   ├── test_detached_window_controls.py
+│   ├── test_detached_window_settings.py
 │   ├── test_dialog_keys.py
 │   ├── test_dialog_sizes.py
 │   ├── test_edge_cases.py
@@ -325,6 +331,7 @@ rsvp-desktop-reader/
 │   ├── test_footer_follows_the_chunking_window.py
 │   ├── test_footer_size_and_colours.py
 │   ├── test_gui_smoke.py
+│   ├── test_handle_budget.py
 │   ├── test_header.py
 │   ├── test_icons.py
 │   ├── test_importer_errors.py
@@ -397,6 +404,7 @@ rsvp-desktop-reader/
 │   ├── test_theme_fonts.py
 │   ├── test_third_party_licenses.py
 │   ├── test_timing.py
+│   ├── test_tk_helpers.py
 │   ├── test_tokenizer.py
 │   ├── test_transcript_input_bold_live.py
 │   ├── test_transcript_input_bold_starts.py
@@ -410,6 +418,7 @@ rsvp-desktop-reader/
 │   ├── test_wheel_scroll.py
 │   ├── test_whole_transcript_speakers.py
 │   ├── test_window_esc.py
+│   ├── test_window_icon_handles.py
 │   ├── test_window_placement.py
 │   ├── test_wpm_keys.py
 │   └── test_wrapping_label.py

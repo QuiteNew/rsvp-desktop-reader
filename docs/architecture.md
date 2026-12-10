@@ -508,10 +508,21 @@ real clicks on its buttons, real key presses, real dialogs, with the app's data
 and settings pointed at a temporary folder so a test never touches anyone's
 real ones. The shared pieces live in `tests/conftest.py` (`open_real_app`, a
 plain Tk root, display scaling) and in `tests/tk_helpers.py` and
-`tests/edit_box_helpers.py` (waiting for Tk to settle, clicking, finding
-widgets, the clipboard). System dialogs a test can't click, the colour and
-folder pickers and the file chooser, are swapped for stand-ins that hand back
-a chosen answer.
+`tests/edit_box_helpers.py` (waiting for Tk to settle, clicking, pressing keys,
+finding widgets and buttons, the clipboard). System dialogs a test can't click,
+the colour and folder pickers and the file chooser, are swapped for stand-ins
+that hand back a chosen answer.
+
+Three more helpers keep the whole run honest. `tests/app_fonts.py` loads the
+fonts the app ships, because a test run never goes through `main.py` and Tk
+would otherwise draw with a stand-in font that differs from system to system.
+`tests/handle_budget.py` counts the drawing handles the run holds on Windows
+after every test, and fails the run, naming the test, if it passes 7,000 of the
+10,000 that Windows allows one process. `tests/ctk_timers.py` cancels the
+timers CustomTkinter sets on its own text boxes, buttons and tab views and
+never cancels itself when they are destroyed, so the output isn't buried in
+"invalid command name" lines. No test depends on another having run first:
+runs in a shuffled order with the `pytest-randomly` plugin pass on Linux.
 
 `pyproject.toml` has pytest capture output with `--capture=sys` rather than its
 default. The default swaps the process's real input and output handles around

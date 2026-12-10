@@ -43,10 +43,21 @@ def settle(widget, milliseconds=250):
     finished putting up and is safe to look at or destroy. Pass a number when a
     test needs a shorter or longer wait, for example to get past a timer of the
     app's own."""
-    end = time.monotonic() + milliseconds / 1000
+    start = time.monotonic()
+    end = start + milliseconds / 1000
+    passes = 0
     while time.monotonic() < end:
         widget.update()
+        passes += 1
         time.sleep(0.005)
+    settle.last = (f"{passes} passes of the event loop in "
+                   f"{round((time.monotonic() - start) * 1000)} ms, "
+                   f"{milliseconds} ms asked for")
+
+
+# What the latest settle() did, for a test that fails to show in its message
+# whether the wait really ran or the machine was too busy to run it.
+settle.last = "settle() has not run yet"
 
 
 def all_widgets(root):
