@@ -269,6 +269,42 @@ def test_the_chunking_window_fits_its_content_with_its_buttons_in_view(owner, sc
         window.destroy()
 
 
+@pytest.mark.parametrize("notes", ["the real ones", "a short one and a long one"])
+@pytest.mark.parametrize("font", ["standard", "dyslexia"])
+@pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
+def test_the_two_notes_under_the_chunking_selector_take_the_same_room(owner, scaling, monkeypatch, scale, font, notes):
+    """A note has one line or two, depending on its text and the font. Flipping
+    the selector must not move what is under it, however the lines fall.
+
+    On Windows at 100% the real notes came out 28 and 32 pixels tall, because
+    a label is 28 pixels tall unless its text needs more and a line there is 16
+    pixels. That can't be seen on Linux, where a line is 14, so the second kind
+    of test gives one note a text of a single line to get the same difference
+    from a taller font."""
+    from types import SimpleNamespace
+    from gui.components import chunking_settings_window as module
+
+    scaling(scale)
+    if font == "dyslexia":
+        monkeypatch.setattr(module, "FONT_BODY", "OpenDyslexic 3")
+    if notes != "the real ones":
+        monkeypatch.setattr(module, "NOTE_DEFAULTS", "Applies to new transcripts.")
+    transcript = SimpleNamespace(chunking_enabled=False, chunk_size=2, chunk_mode="fixed", chunk_char_target=14)
+    window = _chunking(owner, transcript)
+    try:
+        note_heights, switch_tops = set(), set()
+        for target in (module.TARGET_DEFAULTS, module.TARGET_CURRENT):
+            window.target_selector.set(target)
+            window._handle_target_changed(target)
+            settle(window, 60)
+            note_heights.add(window.target_note.winfo_reqheight())
+            switch_tops.add(window.group_switch.winfo_y())
+        assert len(note_heights) == 1, f"the two notes ask for {sorted(note_heights)} pixels"
+        assert len(switch_tops) == 1, f"the controls under the note moved between {sorted(switch_tops)}"
+    finally:
+        window.destroy()
+
+
 @pytest.mark.parametrize("scale", SCALES, ids=SCALE_IDS)
 def test_the_chunking_window_on_a_short_screen_keeps_close_and_apply(owner, scaling, monkeypatch, scale):
     scaling(scale)

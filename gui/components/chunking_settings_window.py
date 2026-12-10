@@ -1,3 +1,5 @@
+import math
+
 import customtkinter as ctk
 
 from core.reader import CHUNK_MODE_FIXED, CHUNK_MODE_ADAPTIVE
@@ -177,6 +179,7 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
         # or the only option otherwise.
         self._initial_target = TARGET_DEFAULTS
         self.target_selector.set(self._initial_target)
+        self._give_the_note_room_for_the_longest_text()
         self._load_target(self._initial_target)
 
         # As tall as the content needs, now that all of it is built.
@@ -229,6 +232,20 @@ class ChunkingSettingsWindow(ctk.CTkToplevel):
         self.width_slider.set(v["char_target"])
         self.width_label.configure(text=f"{v['char_target']} chars")
         self.target_note.configure(text=self._note_for(target))
+
+    def _give_the_note_room_for_the_longest_text(self) -> None:
+        """Makes the note under the selector as tall as the tallest of its texts,
+        so the controls below it stay put when the selector is flipped. A label
+        is 28 pixels tall unless its text needs more. That held two lines of the
+        note on one system, but on Windows at 100% two lines are 32 pixels, and
+        the note with one line stayed at 28."""
+        tallest = 0
+        for target in self.target_selector.cget("values"):
+            self.target_note.configure(text=self._note_for(target))
+            self.update_idletasks()
+            tallest = max(tallest, self.target_note.winfo_reqheight())
+        scale = ctk.ScalingTracker.get_widget_scaling(self.target_note)
+        self.target_note.configure(height=math.ceil(tallest / scale))
 
     def _note_for(self, target: str) -> str:
         """What Apply will change when the given target is selected."""

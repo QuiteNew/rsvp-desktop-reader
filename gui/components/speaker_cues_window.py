@@ -288,6 +288,11 @@ class SpeakerCuesWindow(ctk.CTkToplevel):
         if not self.winfo_exists():
             return
         self.update_idletasks()
+        # On Windows the segmented buttons only reach their real height once the
+        # window has been laid out on screen, a pixel more than they asked
+        # for before. Size it again now, while it is still invisible, so the
+        # content is not a pixel too tall for the window.
+        size_to_content(self, WINDOW_WIDTH)
         self.attributes("-alpha", 1)
 
     def destroy(self) -> None:
