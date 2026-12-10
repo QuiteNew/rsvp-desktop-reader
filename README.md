@@ -494,7 +494,7 @@ and the CustomTkinter `gui/`, see [docs/architecture.md](docs/architecture.md) *
   - ~~A larger app icon for the Store tile~~
   - ~~The Store listing: the name, the age rating and the description~~
 - ~~Smoother scrolling in the settings window~~
-- Upgrading the test suite 3.0
+- ~~Upgrading the test suite 3.0~~
 - ~~Quality of Life Polish 3.0~~
 
 

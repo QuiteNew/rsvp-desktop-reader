@@ -36,6 +36,12 @@ a test fails when a release tag is newer than the number written there.
    ordinary Return key, and a few tests need more screen than a small display
    has. Skips are expected, failures are not.
 
+   A clean run here does not mean a clean run on GitHub's Windows machine. That
+   one has a 1024 x 768 screen at 100% display scale, where a line of text is a
+   pixel or two taller than on a high resolution laptop. For 4.4.1 it found two
+   windows that were a few pixels off, which no PC of ours had shown. That is why
+   step 5 matters.
+
    `pyproject.toml` tells pytest to capture output with `--capture=sys`.
    Leave that in: with pytest's default capture, Tk on Windows now and then
    failed to start at all, unable to read its own library files.
@@ -57,11 +63,16 @@ a test fails when a release tag is newer than the number written there.
    for those. That is fine: nothing is waiting for a run that never starts.
    Pushing again while **Tests** is still running stops the older run.
 
-5. **Optional dry run.** Go to Actions, then Build & Release, then Run
-   workflow, on `main`. There is nothing to tick. A run started by hand never
-   makes a release, only a pushed tag does. It runs the tests on Linux and
-   Windows, builds all three platforms and starts each packaged app to check
-   it (see below), and it takes about half an hour. The files come out named
+5. **Dry run.** Skip it only when nothing that can change how a window looks
+   has changed since the last release. Do it whenever the tests, the fonts or
+   the layout of a window changed, because this and the release itself are the
+   only runs of the whole suite on a GitHub Windows machine. Go to Actions, then
+   Build & Release, then Run workflow, on `main`. There is nothing to tick. A
+   run started by hand never makes a release, only a pushed tag does. It runs
+   the tests on Linux and Windows, builds all three platforms and starts each
+   packaged app to check it (see below), and it takes about half an hour. To
+   run only the tests on Windows, start Tests on Windows from the same list.
+   The files come out named
    `RSVPReader-main-<platform>`. Download the Windows and Linux ones, start
    them, open Settings, press the **i** button and check that the version and
    the link look right.
@@ -135,6 +146,18 @@ message says which of the two it is: the tag doesn't match `APP_VERSION`
 run and read the message. If it says `APP_VERSION is X but the newest release
 tag is vY`, the version bump was forgotten. The tests run on both Linux and
 Windows, so a test can fail on one of them only.
+
+A test that fails only on GitHub's Windows machine, the same way every time, is
+not a flaky test. Treat it as a real difference between that machine and ours
+(the 100% display scale, taller lines of text) until a measurement says
+otherwise. To get the numbers, push a temporary branch, for example
+`windows-probe`, that holds a workflow which starts on a push to that branch
+and prints what is needed: the screen, the display scale, the font line heights
+and the sizes of the widgets involved. Read the output in Actions. The same
+workflow can run only the failing test files, which takes a few minutes instead
+of the whole suite, so a fix can be tried before it goes to `main`. Then delete
+the branch. Make the fix on `main` itself. Don't merge that branch, because it
+carries the temporary workflow and probe.
 
 **The check of the built app fails.** The build job for that platform stops
 before anything is packaged, so no draft appears. Open the step called "Check
