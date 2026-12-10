@@ -42,16 +42,32 @@ def _give_keyboard(window):
     settle(window, 100)
 
 
+def _why_it_did_not_open(app, button, was_open):
+    """The message for a click on the detach button that opened no window. It
+    failed once on Windows in a full run and could not be brought back in 100
+    repeats, so a failure now says whether the button's release was dropped or
+    the command ran and found nothing to detach."""
+    return (
+        "\nno detached window\n"
+        f"before the click: transcript open={was_open}, button state={button.cget('state')}\n"
+        f"after: release ran its command={button._click_animation_running}, mouse inside={button._mouse_inside}\n"
+        f"transcript open now={app.canvas.current_transcript is not None}\n"
+        f"focus={app.focus_get()!r}"
+    )
+
+
 def _detach(app, transcript):
     """Open the transcript in the main window and detach it with the button
     above the reader. Returns the window, at the size it opens at and with the
     keyboard on it."""
     app._handle_open_transcript(transcript)
     settle(app, 300)
-    click_button(app.canvas.toolbar.detach_button)
+    button = app.canvas.toolbar.detach_button
+    was_open = app.canvas.current_transcript is not None
+    click_button(button)
     settle(app, 700)
     window = app.canvas._detached_window
-    assert window is not None
+    assert window is not None, _why_it_did_not_open(app, button, was_open)
     # Tk prints an error raised inside a key or button handler and carries on, so
     # without this a handler that fell over would not fail a test.
     app.callback_errors = []
